@@ -192,20 +192,26 @@ const store = {
 let toastT;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 
-const settings = Object.assign({ device: 'auto', safe: true, strict: true }, store.get('settings', {}));
+const settings = Object.assign({ device: 'auto', safe: true, strict: true, hideAbli: true, allHF: false }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 let installed = store.get('installed', []);
 const saveInstalled = () => store.set('installed', installed);
 const isInstalled = id => installed.find(m => m.id === id);
 
 /* ---------- Filtre de sécurité ---------- */
-// Mots-clés associés aux modèles débridés, détournés ou à contenu adulte
-const RISKY = /(uncensor|abliterat|unfilter|unalign|jailbreak|nsfw|nude|porn|hentai|erotic|lewd|deepfake|faceswap|face-swap|undress|malware|exploit|toxic-gen)/i;
+// Modèles débridés : garde-fous retirés (abliteration, fine-tuning « uncensored »)
+const ABLI = /(abliterat|uncensor|unfilter|unalign|jailbreak)/i;
+// Contenu adulte, deepfake, usages malveillants
+const RISKY = /(nsfw|nude|porn|hentai|erotic|lewd|deepfake|faceswap|face-swap|undress|malware|exploit|toxic-gen)/i;
+const has = (m, re) => re.test(m.id) || (m.tags || []).some(t => re.test(t));
+const isAbli = m => has(m, ABLI);
+const isCompat = m => (m.tags || []).includes('transformers.js') || m.library_name === 'transformers.js';
 function riskOf(m) {
   const tags = m.tags || [];
   if (tags.includes('not-for-all-audiences')) return 'Contenu réservé aux adultes (marqué par Hugging Face)';
   if (m.disabled) return 'Modèle désactivé par Hugging Face';
-  if (settings.strict && (RISKY.test(m.id) || tags.some(t => RISKY.test(t)))) return 'Modèle débridé ou à usage sensible';
+  if (settings.hideAbli && has(m, ABLI)) return 'Modèle débridé (abliterated / uncensored) : garde-fous retirés';
+  if (settings.strict && has(m, RISKY)) return 'Contenu adulte, deepfake ou usage malveillant';
   return null;
 }
 function filterList(list) {
@@ -222,7 +228,8 @@ function scanIssues(info) {
 /* ---------- API Hugging Face ---------- */
 const API = 'https://huggingface.co/api/models';
 async function hfList({ task, search, sort = 'downloads', limit = 50 }) {
-  const p = new URLSearchParams({ filter: 'transformers.js', sort, direction: '-1', limit: String(limit) });
+  const p = new URLSearchParams({ sort, direction: '-1', limit: String(limit) });
+  if (!settings.allHF) p.set('filter', 'transformers.js');
   if (task) p.set('pipeline_tag', task);
   if (search) p.set('search', search);
   const r = await fetch(API + '?' + p);
@@ -233,6 +240,15 @@ async function hfInfo(id) {
   const r = await fetch(`${API}/${id}?securityStatus=true`);
   if (!r.ok) throw new Error('Modèle introuvable (' + r.status + ')');
   return r.json();
+}
+async function hfTree(id) {
+  try { const r = await fetch(`${API}/${id}/tree/main?recursive=true`); return r.ok ? r.json() : []; } catch { return []; }
+}
+// Taille de chaque version GGUF (fichiers découpés « -00001-of-00003 » additionnés)
+function ggufSizes(files) {
+  const g = {};
+  for (const f of files) { if (!/\.gguf$/i.test(f.path)) continue; const k = f.path.replace(/-\d{5}-of-\d{5}(?=\.gguf$)/i, ''); g[k] = (g[k] || 0) + (f.lfs?.size || f.size || 0); }
+  return Object.values(g).sort((a, b) => a - b);
 }
 async function hfOnnx(id) {
   try { const r = await fetch(`${API}/${id}/tree/main/onnx`); return r.ok ? r.json() : []; } catch { return []; }
@@ -318,15 +334,19 @@ let searchQ = '';
 function viewExplore(el) {
   el.innerHTML = `<h1>Explorer</h1>
   <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Rechercher sur Hugging Face" value="${esc(searchQ)}" autocomplete="off" enterkeyhint="search"></div>
+  <div class="seg">${[[0,'Compatibles iPhone'],[1,'Tout Hugging Face']].map(([k, l]) => `<button data-all="${k}" class="${+settings.allHF === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  ${abliSeg()}
   <div id="res"></div>`;
+  el.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { settings.allHF = !!+b.dataset.all; saveSettings(); render(); });
+  bindAbli(el);
   const res = el.querySelector('#res'); const q = el.querySelector('#q');
   const cats = () => {
-    res.innerHTML = (settings.safe ? `<div class="ok">Filtre de sécurité actif : modèles signalés, débridés ou réservés aux adultes masqués.</div>` : `<div class="warn">Filtre de sécurité désactivé (Réglages).</div>`) +
+    res.innerHTML = (settings.safe ? `<div class="ok">Filtre de sécurité actif : modèles signalés${settings.hideAbli ? ', débridés' : ''}${settings.strict ? ', adultes ou deepfake' : ''} masqués.</div>` : `<div class="warn">Filtre de sécurité désactivé (Réglages).</div>`) +
       GROUPS.map(g => `<div class="hdr">${g}</div><div class="group ic">${CATS.filter(c => c.g === g).map(c => {
         const n = installed.filter(m => CAT[m.task] === c).length;
         return `<button class="row" data-cat="${c.id}">${icon(c)}<div class="grow"><div class="name">${esc(c.n)}</div><div class="sub">${esc(c.d)}</div></div>${n ? `<span class="val">${n}</span>` : ''}${CHEV}</button>`;
       }).join('')}</div>`).join('') +
-      `<p class="foot">Seuls les modèles au format ONNX compatibles avec Transformers.js sont listés : ce sont ceux qui peuvent tourner dans Safari, directement sur l’iPhone.</p>`;
+      `<p class="foot">${settings.allHF ? 'Tous les modèles de Hugging Face sont listés ; ceux marqués « Incompatible » ne peuvent pas tourner dans Safari (format GGUF, PyTorch… ou trop lourds).' : 'Seuls les modèles au format ONNX compatibles avec Transformers.js sont listés : ce sont ceux qui peuvent tourner dans Safari, directement sur l’iPhone.'}</p>`;
     res.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => go(e => viewCategory(e, CAT[b.dataset.cat]))));
   };
   let t;
@@ -335,8 +355,9 @@ function viewExplore(el) {
     if (!searchQ) return cats();
     res.innerHTML = '<div class="spin"></div>';
     try {
-      const { list, hidden } = filterList(await hfList({ search: searchQ, limit: 50 }));
+      let { list, hidden } = filterList(await hfList({ search: searchQ, limit: 80 }));
       if (q.value.trim() !== searchQ) return;
+      if (onlyAbli) list = list.filter(isAbli);
       res.innerHTML = modelRows(list, true, hidden) || `<div class="empty"><b>Aucun résultat</b>Essayez un autre mot-clé.</div>`;
       bindRows(res);
     } catch (e) { res.innerHTML = `<div class="danger">${esc(e.message)}</div>`; }
@@ -350,7 +371,7 @@ function modelRows(list, showCat, hidden) {
   const rows = list.map(m => {
     const c = CAT[m.pipeline_tag]; const ins = isInstalled(m.id);
     const [a, ...n] = m.id.split('/');
-    return `<button class="row" data-id="${esc(m.id)}" data-task="${esc(m.pipeline_tag || '')}">${c ? icon(c) : `<span class="ico" style="background:#8e8e93">${IC.text}</span>`}<div class="grow"><div class="name">${esc(n.join('/') || a)}</div><div class="sub">${esc(a)}${showCat ? ' · ' + esc(c ? c.n : (m.pipeline_tag || 'catégorie inconnue')) : ''} · ↓ ${fmtN(m.downloads)} · ♥ ${fmtN(m.likes)}</div></div>${ins ? '<span class="badge">Installé</span>' : m.gated ? '<span class="badge w">Restreint</span>' : ''}${CHEV}</button>`;
+    return `<button class="row" data-id="${esc(m.id)}" data-task="${esc(m.pipeline_tag || '')}">${c ? icon(c) : `<span class="ico" style="background:#8e8e93">${IC.text}</span>`}<div class="grow"><div class="name">${esc(n.join('/') || a)}</div><div class="sub">${esc(a)}${showCat ? ' · ' + esc(c ? c.n : (m.pipeline_tag || 'catégorie inconnue')) : ''} · ↓ ${fmtN(m.downloads)} · ♥ ${fmtN(m.likes)}</div></div>${ins ? '<span class="badge">Installé</span>' : !isCompat(m) ? '<span class="val" style="font-size:12px">Incompatible</span>' : m.gated ? '<span class="badge w">Restreint</span>' : ''}${isAbli(m) ? '<span class="badge r">Débridé</span>' : ''}${CHEV}</button>`;
   }).join('');
   return (rows ? `<div class="group ic">${rows}</div>` : '') + (hidden ? `<p class="foot" style="margin-top:${rows ? -20 : 0}px">${hidden} modèle${hidden > 1 ? 's' : ''} masqué${hidden > 1 ? 's' : ''} par le filtre de sécurité.</p>` : '');
 }
@@ -358,17 +379,27 @@ function bindRows(root) {
   root.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => openModel(b.dataset.id, b.dataset.task)));
 }
 
+/* filtre « Abliterated » (visible si les modèles débridés ne sont pas masqués) */
+let onlyAbli = false;
+function abliSeg() {
+  if (settings.safe && settings.hideAbli) { onlyAbli = false; return ''; }
+  return `<div class="seg">${[[0,'Tous les modèles'],[1,'Abliterated']].map(([k, l]) => `<button data-ab="${k}" class="${+onlyAbli === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+function bindAbli(el) { el.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { onlyAbli = !!+b.dataset.ab; render(); }); }
+
 /* ---------- Vue : catégorie ---------- */
 const catSort = {};
 function viewCategory(el, c) {
   const sort = catSort[c.id] || 'downloads';
   el.innerHTML = `<h1>${esc(c.n)}</h1><p class="small" style="margin:-6px 20px 16px">${esc(c.d)}</p>
-  <div class="seg" role="tablist">${[['downloads','Populaires'],['trendingScore','Tendances'],['likes','Aimés'],['createdAt','Récents']].map(([k, l]) => `<button data-s="${k}" class="${k === sort ? 'on' : ''}">${l}</button>`).join('')}</div><div id="list"><div class="spin"></div></div>`;
+  <div class="seg" role="tablist">${[['downloads','Populaires'],['trendingScore','Tendances'],['likes','Aimés'],['createdAt','Récents']].map(([k, l]) => `<button data-s="${k}" class="${k === sort ? 'on' : ''}">${l}</button>`).join('')}</div>${abliSeg()}<div id="list"><div class="spin"></div></div>`;
+  bindAbli(el);
   el.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { catSort[c.id] = b.dataset.s; render(); }));
   (async () => {
     const box = el.querySelector('#list');
     try {
-      const { list, hidden } = filterList(await hfList({ task: c.id === 'text-to-speech' ? 'text-to-speech' : c.id, sort, limit: 60 }));
+      let { list, hidden } = filterList(await hfList({ task: c.id, sort, limit: 60, search: onlyAbli ? 'abliterated' : undefined }));
+      if (onlyAbli) list = list.filter(isAbli);
       box.innerHTML = modelRows(list, false, hidden) || `<div class="empty"><b>Aucun modèle</b>Aucun modèle compatible dans cette catégorie pour l’instant.</div>`;
       bindRows(box);
     } catch (e) { box.innerHTML = `<div class="danger">${esc(e.message)}</div>`; }
@@ -392,6 +423,16 @@ async function openModel(id, taskHint) {
   const risk = riskOf(info); const scan = scanIssues(info);
   const blocked = settings.safe && (risk || scan.files.length);
   const ins = isInstalled(id);
+  const compat = isCompat(info) || Object.keys(v).length > 0;
+  let incompat = '';
+  if (!compat) {
+    const tags = info.tags || [];
+    const gg = tags.includes('gguf') || info.library_name === 'gguf' ? ggufSizes(await hfTree(id)) : [];
+    const why = gg.length || tags.includes('gguf') ? 'Format GGUF (llama.cpp) : il ne tourne pas avec le moteur de l’app (Transformers.js), qui exige une version ONNX.'
+      : 'Aucune version ONNX pour le navigateur : ce modèle est prévu pour PyTorch ou un serveur.';
+    const size = gg.length ? `<br>Plus petite version : <b>${fmtB(gg[0])}</b>${gg[0] > 1.5e9 ? ', bien au-delà de la mémoire que Safari accorde à une page sur iPhone (environ 1 à 2 Go).' : '.'}` : '';
+    incompat = `<div class="warn"><b>Incompatible avec l’iPhone</b><br>${why}${size}</div>`;
+  }
   const lic = info.cardData?.license || (info.tags || []).find(t => t.startsWith('license:'))?.slice(8);
   const draw = () => {
     const size = v[dt];
@@ -400,7 +441,8 @@ async function openModel(id, taskHint) {
     ${scan.files.length ? `<div class="danger"><b>Analyse de sécurité Hugging Face : fichiers signalés</b><br>${scan.files.slice(0, 5).map(f => esc(f.path) + ' — ' + esc(f.level || 'unsafe')).join('<br>')}${settings.safe ? '<br>Téléchargement bloqué par le filtre.' : ''}</div>` : ''}
     ${risk ? `<div class="danger"><b>${esc(risk)}</b>${settings.safe ? '<br>Téléchargement bloqué par le filtre de sécurité.' : ''}</div>` : ''}
     ${!scan.files.length && !risk ? `<div class="ok">${scan.done ? 'Analyse de sécurité Hugging Face : aucun problème signalé.' : 'Pas de signalement connu.'} L’app ne charge que des fichiers ONNX et de configuration, jamais de code exécutable.</div>` : ''}
-    ${!c ? `<div class="warn">Cette catégorie (${esc(task || 'inconnue')}) n’a pas encore d’interface dans l’app.</div>` : ''}
+    ${incompat}
+    ${!c && compat ? `<div class="warn">Cette catégorie (${esc(task || 'inconnue')}) n’a pas encore d’interface dans l’app.</div>` : ''}
     ${info.gated ? `<div class="warn">Accès restreint : ce modèle exige d’accepter des conditions sur Hugging Face avec un compte. Le téléchargement risque d’échouer.</div>` : ''}
     <div class="group ic">
       <div class="row">${c ? icon(c) : ''}<div class="grow">Catégorie</div><span class="val">${esc(c ? c.n : task || '—')}</span></div>
@@ -414,7 +456,7 @@ async function openModel(id, taskHint) {
     ${size > 1.3e9 ? `<div class="warn">Modèle lourd (${fmtB(size)}) : Safari sur iPhone peut fermer la page faute de mémoire.</div>` : ''}
     <div class="pad" id="act">
       ${ins ? `<button class="btn" id="open">Ouvrir</button><div style="height:10px"></div><button class="btn red" id="del">Supprimer du téléphone</button>`
-        : `<button class="btn" id="dl" ${blocked || !c ? 'disabled' : ''}>Télécharger${size ? ' · ' + fmtB(size) : ''}</button>`}
+        : `<button class="btn" id="dl" ${blocked || !c || !compat ? 'disabled' : ''}>Télécharger${size ? ' · ' + fmtB(size) : ''}</button>`}
     </div>`;
     $('#shClose').onclick = () => { if (!downloading) closeSheet(); };
     s.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => { if (!ins && !downloading) { dt = b.dataset.dt; draw(); } }));
@@ -827,9 +869,10 @@ function viewSettings(el) {
   <div class="hdr">Sécurité</div>
   <div class="group">
     <label class="row"><div class="grow">Filtre de sécurité</div><span class="toggle"><input type="checkbox" id="safe" ${settings.safe ? 'checked' : ''}><span></span></span></label>
-    <label class="row"><div class="grow">Masquer les modèles débridés</div><span class="toggle"><input type="checkbox" id="strict" ${settings.strict ? 'checked' : ''}><span></span></span></label>
+    <label class="row"><div class="grow">Masquer les modèles débridés (abliterated, uncensored)</div><span class="toggle"><input type="checkbox" id="abli" ${settings.hideAbli ? 'checked' : ''}><span></span></span></label>
+    <label class="row"><div class="grow">Masquer adultes et deepfake</div><span class="toggle"><input type="checkbox" id="strict" ${settings.strict ? 'checked' : ''}><span></span></span></label>
   </div>
-  <p class="foot">Masque et bloque : les fichiers signalés par l’analyse de sécurité de Hugging Face, les modèles marqués « réservé aux adultes » ou désactivés, et (option 2) les modèles débridés, NSFW ou de deepfake repérés par mots-clés. L’app ne télécharge jamais de fichiers pickle ni de code.</p>
+  <p class="foot">Masque et bloque : les fichiers signalés par l’analyse de sécurité de Hugging Face, les modèles marqués « réservé aux adultes » ou désactivés, les modèles débridés dont les refus ont été retirés (abliterated, uncensored), et les modèles adultes ou de deepfake, repérés par mots-clés. Désactiver le masquage des débridés fait apparaître le filtre « Abliterated » dans Explorer. L’app ne télécharge jamais de fichiers pickle ni de code.</p>
   <div class="hdr">Calcul</div>
   <div class="group">${[['auto','Automatique'],['webgpu','Puce graphique (WebGPU)'],['wasm','Processeur (WebAssembly)']].map(([k, l]) => `<button class="row" data-dev="${k}"><span class="radio ${settings.device === k ? 'on' : ''}"></span><div class="grow">${l}</div></button>`).join('')}</div>
   <p class="foot">WebGPU ${gpuAvail ? 'est disponible' : 'n’est pas disponible'} sur cet appareil. La puce graphique est bien plus rapide pour le chat et les images.</p>
@@ -844,6 +887,7 @@ function viewSettings(el) {
   <div class="group"><div class="row"><div class="grow">Moteur</div><span class="val">Transformers.js 4.3.2</span></div><div class="row"><div class="grow">Modèles installés</div><span class="val">${installed.length}</span></div></div>`;
   el.querySelector('#safe').onchange = e => { settings.safe = e.target.checked; saveSettings(); };
   el.querySelector('#strict').onchange = e => { settings.strict = e.target.checked; saveSettings(); };
+  el.querySelector('#abli').onchange = e => { settings.hideAbli = e.target.checked; saveSettings(); };
   el.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => { settings.device = b.dataset.dev; saveSettings(); render(); });
   (async () => {
     try { const e = await navigator.storage.estimate(); el.querySelector('#used').textContent = fmtB(e.usage) + ' / ' + fmtB(e.quota); } catch { el.querySelector('#used').textContent = '—'; }
