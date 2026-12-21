@@ -83,6 +83,10 @@ canvas,img.prev{max-width:100%;border-radius:10px;display:block;margin:8px auto}
 .msg{max-width:82%;padding:8px 13px;border-radius:18px;white-space:pre-wrap;line-height:1.4;overflow-wrap:anywhere}
 .msg.u{align-self:flex-end;background:var(--blue);color:#fff}
 .msg.a{align-self:flex-start;background:var(--cell)}
+.msg .code{margin:8px -5px;border-radius:10px;overflow:hidden;background:#1d1d1f;color:#f5f5f7}
+.codeh{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;font-size:12px;color:#a1a1a6;background:#2c2c2e}
+.codeh button{color:#64d2ff;font-size:13px;min-height:30px;padding:0 4px}
+.msg pre{margin:0;padding:10px 12px;overflow-x:auto;font:13px/1.45 ui-monospace,"SF Mono",Menlo,monospace;white-space:pre}
 .compose{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:7;display:flex;gap:8px;align-items:flex-end;padding:8px 12px;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep)}
 .compose textarea{min-height:38px;max-height:120px;border-radius:19px;padding:8px 14px;resize:none;background:var(--cell);border:.5px solid var(--sep)}
 .send{width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none}
@@ -148,10 +152,12 @@ const IC = {
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></svg>',
   speak: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>'
 };
 const CATS = [
   { id:'text-generation', g:'Texte', n:'Chat et génération de texte', d:'Discuter avec un petit modèle de langage', c:'#007aff', i:'chat' },
+  { id:'coding', task:'text-generation', g:'Texte', n:'Coding', d:'Écrire, expliquer et corriger du code', c:'#0d9488', i:'code' },
   { id:'translation', g:'Texte', n:'Traduction', d:'Traduire un texte d’une langue à l’autre', c:'#5856d6', i:'lang' },
   { id:'summarization', g:'Texte', n:'Résumé', d:'Condenser un long texte', c:'#af52de', i:'text' },
   { id:'text2text-generation', g:'Texte', n:'Texte vers texte', d:'Reformulation, correction, consignes simples', c:'#8e8e93', i:'text' },
@@ -205,6 +211,11 @@ const ABLI = /(abliterat|uncensor|unfilter|unalign|jailbreak)/i;
 const RISKY = /(nsfw|nude|porn|hentai|erotic|lewd|deepfake|faceswap|face-swap|undress|malware|exploit|toxic-gen)/i;
 const has = (m, re) => re.test(m.id) || (m.tags || []).some(t => re.test(t));
 const isAbli = m => has(m, ABLI);
+// Spécialité Coding : modèles de génération de texte entraînés pour le code
+const CODE = /(coder|codegen|starcoder|codellama|code-?llama|codegemma|codestral|santacoder|codet5|wizardcoder|codeqwen|deepseek-coder|granite.*code|stable-code|opencoder)/i;
+const isCoding = m => (m.pipeline_tag || m.task) === 'text-generation' && (CODE.test(m.id) || (m.tags || []).some(t => t === 'code' || t === 'coding'));
+const catKeyOf = m => isCoding(m) ? 'coding' : (m.pipeline_tag || m.task);
+const catOf = m => CAT[m.cat || catKeyOf(m)];
 const isCompat = m => (m.tags || []).includes('transformers.js') || m.library_name === 'transformers.js';
 function riskOf(m) {
   const tags = m.tags || [];
@@ -227,10 +238,11 @@ function scanIssues(info) {
 
 /* ---------- API Hugging Face ---------- */
 const API = 'https://huggingface.co/api/models';
-async function hfList({ task, search, sort = 'downloads', limit = 50 }) {
+async function hfList({ task, search, sort = 'downloads', limit = 50, tag }) {
   const p = new URLSearchParams({ sort, direction: '-1', limit: String(limit) });
   if (!settings.allHF) p.set('filter', 'transformers.js');
   if (task) p.set('pipeline_tag', task);
+  if (tag) p.append('filter', tag);
   if (search) p.set('search', search);
   const r = await fetch(API + '?' + p);
   if (!r.ok) throw new Error('Hugging Face ne répond pas (' + r.status + ')');
@@ -343,7 +355,7 @@ function viewExplore(el) {
   const cats = () => {
     res.innerHTML = (settings.safe ? `<div class="ok">Filtre de sécurité actif : modèles signalés${settings.hideAbli ? ', débridés' : ''}${settings.strict ? ', adultes ou deepfake' : ''} masqués.</div>` : `<div class="warn">Filtre de sécurité désactivé (Réglages).</div>`) +
       GROUPS.map(g => `<div class="hdr">${g}</div><div class="group ic">${CATS.filter(c => c.g === g).map(c => {
-        const n = installed.filter(m => CAT[m.task] === c).length;
+        const n = installed.filter(m => catOf(m) === c).length;
         return `<button class="row" data-cat="${c.id}">${icon(c)}<div class="grow"><div class="name">${esc(c.n)}</div><div class="sub">${esc(c.d)}</div></div>${n ? `<span class="val">${n}</span>` : ''}${CHEV}</button>`;
       }).join('')}</div>`).join('') +
       `<p class="foot">${settings.allHF ? 'Tous les modèles de Hugging Face sont listés ; ceux marqués « Incompatible » ne peuvent pas tourner dans Safari (format GGUF, PyTorch… ou trop lourds).' : 'Seuls les modèles au format ONNX compatibles avec Transformers.js sont listés : ce sont ceux qui peuvent tourner dans Safari, directement sur l’iPhone.'}</p>`;
@@ -369,7 +381,7 @@ function viewExplore(el) {
 function modelRows(list, showCat, hidden) {
   if (!list.length && !hidden) return '';
   const rows = list.map(m => {
-    const c = CAT[m.pipeline_tag]; const ins = isInstalled(m.id);
+    const c = catOf(m); const ins = isInstalled(m.id);
     const [a, ...n] = m.id.split('/');
     return `<button class="row" data-id="${esc(m.id)}" data-task="${esc(m.pipeline_tag || '')}">${c ? icon(c) : `<span class="ico" style="background:#8e8e93">${IC.text}</span>`}<div class="grow"><div class="name">${esc(n.join('/') || a)}</div><div class="sub">${esc(a)}${showCat ? ' · ' + esc(c ? c.n : (m.pipeline_tag || 'catégorie inconnue')) : ''} · ↓ ${fmtN(m.downloads)} · ♥ ${fmtN(m.likes)}</div></div>${ins ? '<span class="badge">Installé</span>' : !isCompat(m) ? '<span class="val" style="font-size:12px">Incompatible</span>' : m.gated ? '<span class="badge w">Restreint</span>' : ''}${isAbli(m) ? '<span class="badge r">Débridé</span>' : ''}${CHEV}</button>`;
   }).join('');
@@ -398,7 +410,18 @@ function viewCategory(el, c) {
   (async () => {
     const box = el.querySelector('#list');
     try {
-      let { list, hidden } = filterList(await hfList({ task: c.id, sort, limit: 60, search: onlyAbli ? 'abliterated' : undefined }));
+      let raw;
+      const search = onlyAbli ? 'abliterated' : undefined;
+      if (c.id === 'coding') {
+        // modèles étiquetés « code » + modèles dont le nom contient « coder », sans doublon
+        const parts = await Promise.all([hfList({ task: 'text-generation', tag: 'code', sort, limit: 60, search }), hfList({ task: 'text-generation', search: search ? search : 'coder', sort, limit: 60 }), hfList({ task: 'text-generation', search: search ? search : 'code', sort, limit: 60 })]);
+        const seen = new Set(); raw = parts.flat().filter(m => isCoding(m) && !seen.has(m.id) && seen.add(m.id));
+        const k = sort === 'createdAt' ? 'createdAt' : sort; raw.sort((a, b) => k === 'createdAt' ? String(b.createdAt).localeCompare(String(a.createdAt)) : (b[k] || 0) - (a[k] || 0));
+      } else {
+        raw = await hfList({ task: c.task || c.id, sort, limit: 60, search });
+        if (c.id === 'text-generation') raw = raw.filter(m => !isCoding(m));
+      }
+      let { list, hidden } = filterList(raw);
       if (onlyAbli) list = list.filter(isAbli);
       box.innerHTML = modelRows(list, false, hidden) || `<div class="empty"><b>Aucun modèle</b>Aucun modèle compatible dans cette catégorie pour l’instant.</div>`;
       bindRows(box);
@@ -418,7 +441,7 @@ async function openModel(id, taskHint) {
   let info, files;
   try { [info, files] = await Promise.all([hfInfo(id), hfOnnx(id)]); }
   catch (e) { s.innerHTML += `<div class="danger">${esc(e.message)}</div>`; return; }
-  const task = info.pipeline_tag || taskHint; const c = CAT[task];
+  const task = info.pipeline_tag || taskHint; const catKey = catKeyOf({ ...info, pipeline_tag: task }); const c = CAT[catKey];
   const v = variants(files); let dt = isInstalled(id)?.dtype || defaultDtype(v);
   const risk = riskOf(info); const scan = scanIssues(info);
   const blocked = settings.safe && (risk || scan.files.length);
@@ -462,7 +485,7 @@ async function openModel(id, taskHint) {
     s.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => { if (!ins && !downloading) { dt = b.dataset.dt; draw(); } }));
     $('#open')?.addEventListener('click', () => { closeSheet(); openRunner(ins); });
     $('#del')?.addEventListener('click', () => confirmDelete(ins, () => { closeSheet(); render(); }));
-    $('#dl')?.addEventListener('click', () => download({ id, task, dtype: dt, size: v[dt] || 0 }));
+    $('#dl')?.addEventListener('click', () => download({ id, task, cat: catKey, dtype: dt, size: v[dt] || 0 }));
   };
   const download = async m => {
     downloading = true;
@@ -475,9 +498,9 @@ async function openModel(id, taskHint) {
         if (p.file) $('#pf').textContent = p.file;
       });
       $('#st').textContent = 'Initialisation du modèle…';
-      const rec = { id: m.id, task: m.task, dtype: m.dtype, size: m.size, device: m.device, at: Date.now() };
+      const rec = { id: m.id, task: m.task, cat: m.cat, dtype: m.dtype, size: m.size, device: m.device, at: Date.now() };
       installed = installed.filter(x => x.id !== m.id).concat(rec); saveInstalled();
-      const cc = CAT[m.task];
+      const cc = CAT[m.cat] || CAT[m.task];
       act.innerHTML = `<div class="ok" style="margin:0 0 14px">Téléchargé et rangé dans la catégorie <b>« ${esc(cc.n)} »</b> (onglet Mes IA, groupe ${esc(cc.g)}).</div><button class="btn" id="open2">Ouvrir</button><div style="height:10px"></div><button class="btn gray" id="bench2">Tester les performances</button>`;
       $('#open2').onclick = () => { closeSheet(); openRunner(rec); };
       $('#bench2').onclick = () => openBench(rec);
@@ -506,7 +529,7 @@ function viewMine(el) {
   const total = installed.reduce((a, m) => a + (m.size || 0), 0);
   let html = `<h1>Mes IA</h1><p class="small" style="margin:-6px 20px 18px">${installed.length} modèle${installed.length > 1 ? 's' : ''} · ≈ ${fmtB(total)}</p>`;
   for (const c of CATS) {
-    const ms = installed.filter(m => CAT[m.task] === c);
+    const ms = installed.filter(m => catOf(m) === c);
     if (!ms.length) continue;
     html += `<div class="hdr">${esc(c.n)}</div><div class="group ic">${ms.map(m => `<button class="row" data-open="${esc(m.id)}">${icon(c)}<div class="grow"><div class="name">${esc(m.id.split('/').slice(1).join('/') || m.id)}</div><div class="sub">${esc(m.id.split('/')[0])} · ${esc(DT[m.dtype] || 'version par défaut')} · ${fmtB(m.size)}</div></div>${m.bench ? `<span class="val" style="color:${levelOf(m.bench.score)[2]};font-weight:600">${m.bench.score}</span>` : ''}${isLoaded(m) ? '<span class="badge">Chargé</span>' : ''}${CHEV}</button>`).join('')}</div>`;
   }
@@ -522,7 +545,7 @@ function openRunner(m) {
 /* ---------- Vue : utilisation d'un modèle ---------- */
 const chats = {};
 function viewRunner(el, m) {
-  const c = CAT[m.task];
+  const c = catOf(m);
   el.innerHTML = `<h1 style="font-size:28px">${esc(m.id.split('/').slice(1).join('/') || m.id)}</h1>
   <p class="small" style="margin:-8px 20px 16px">${esc(c.n)} · ${esc(m.id.split('/')[0])}</p>
   <div id="ld"></div><div id="ui"></div>`;
@@ -546,7 +569,7 @@ function viewRunner(el, m) {
     el.querySelector('#bench')?.addEventListener('click', () => openBench(m, () => { const b = el.querySelector('#bench'); if (b) b.outerHTML = benchRow(m); el.querySelector('#bench')?.addEventListener('click', () => openBench(m)); }));
   };
 
-  if (m.task === 'text-generation') { chatUI(el, ui, m, ready); return 'Chat'; }
+  if (m.task === 'text-generation') { chatUI(el, ui, m, ready); return c.id === 'coding' ? 'Coding' : 'Chat'; }
 
   const F = FORMS[m.task] || FORMS[CAT[m.task] === CAT['text-to-speech'] ? 'text-to-speech' : ''];
   ui.innerHTML = `<div class="card">${F.fields.map(fieldHTML).join('')}<div style="height:14px"></div><button class="btn" id="go">${esc(F.go || 'Lancer')}</button></div><div id="out"></div>` + footer;
@@ -725,8 +748,28 @@ const FORMS = {
 FORMS['text-to-audio'] = FORMS['text-to-speech'];
 
 /* chat */
+// Affiche une réponse : texte normal + blocs de code ``` avec bouton Copier
+function fillMsg(el, text, fmt) {
+  if (!fmt || !text.includes('```')) { el.textContent = text; return; }
+  el.textContent = '';
+  text.split(/```/).forEach((part, i) => {
+    if (i % 2 === 0) { if (part.trim()) { const sp = document.createElement('div'); sp.textContent = part.replace(/^\n+|\n+$/g, ''); el.appendChild(sp); } return; }
+    const nl = part.indexOf('\n'); const lang = nl > -1 ? part.slice(0, nl).trim() : ''; const code = (nl > -1 ? part.slice(nl + 1) : part).replace(/\n$/, '');
+    const box = document.createElement('div'); box.className = 'code';
+    const head = document.createElement('div'); head.className = 'codeh';
+    const lab = document.createElement('span'); lab.textContent = lang || 'code';
+    const cp = document.createElement('button'); cp.textContent = 'Copier';
+    cp.onclick = async () => { try { await navigator.clipboard.writeText(code); cp.textContent = 'Copié'; setTimeout(() => cp.textContent = 'Copier', 1500); } catch { toast('Copie impossible'); } };
+    head.append(lab, cp);
+    const pre = document.createElement('pre'); pre.textContent = code;
+    box.append(head, pre); el.appendChild(box);
+  });
+}
 function chatUI(el, ui, m, ready) {
-  const st = chats[m.id] ||= { msgs: [], sys: 'Tu es un assistant utile qui répond en français.', max: 256, temp: 0.7 };
+  const coding = catOf(m)?.id === 'coding';
+  const st = chats[m.id] ||= coding
+    ? { msgs: [], sys: 'Tu es un assistant de programmation expert. Réponds en français, donne du code complet et correct dans des blocs ``` avec le langage indiqué, puis explique brièvement.', max: 768, temp: 0.2 }
+    : { msgs: [], sys: 'Tu es un assistant utile qui répond en français.', max: 256, temp: 0.7 };
   ui.innerHTML = `<details class="card" style="padding:10px 16px"><summary style="color:var(--blue);min-height:28px;cursor:pointer">Options</summary>
     <label class="f" for="sys">Consigne système</label><textarea id="sys" style="min-height:70px">${esc(st.sys)}</textarea>
     <label class="f" for="mx">Longueur max de réponse : <span id="mxv">${st.max}</span> jetons</label><input type="range" id="mx" min="32" max="1024" step="32" value="${st.max}" style="width:100%">
@@ -735,7 +778,7 @@ function chatUI(el, ui, m, ready) {
     <div class="chat" id="log"></div>
     <div class="compose"><textarea id="ask" rows="1" placeholder="Message"></textarea><button class="send" id="snd" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div>`;
   const log = ui.querySelector('#log'), ask = ui.querySelector('#ask'), snd = ui.querySelector('#snd');
-  const draw = () => { log.innerHTML = st.msgs.length ? '' : `<div class="empty" style="padding:30px 20px"><b>Nouvelle conversation</b>Tout se passe sur le téléphone, rien n’est envoyé sur Internet.</div>`; st.msgs.forEach(x => { const d = document.createElement('div'); d.className = 'msg ' + (x.role === 'user' ? 'u' : 'a'); d.textContent = x.content; log.appendChild(d); }); };
+  const draw = () => { log.innerHTML = st.msgs.length ? '' : `<div class="empty" style="padding:30px 20px"><b>Nouvelle conversation</b>Tout se passe sur le téléphone, rien n’est envoyé sur Internet.</div>`; st.msgs.forEach(x => { const d = document.createElement('div'); d.className = 'msg ' + (x.role === 'user' ? 'u' : 'a'); fillMsg(d, x.content, x.role !== 'user'); log.appendChild(d); }); };
   draw();
   ui.querySelector('#sys').oninput = e => st.sys = e.target.value;
   ui.querySelector('#mx').oninput = e => { st.max = +e.target.value; ui.querySelector('#mxv').textContent = st.max; };
@@ -759,7 +802,7 @@ function chatUI(el, ui, m, ready) {
       let acc = '';
       const r = await call({ type: 'run', task: 'text-generation', inp: { messages, max: st.max, temp: st.temp } }, { onToken: tk => { acc += tk; a.textContent = acc; if (a.isConnected && innerHeight + scrollY > document.body.scrollHeight - 220) a.scrollIntoView({ block: 'end' }); } });
       const txt = (r.out.text || acc).trim();
-      st.msgs.push({ role: 'assistant', content: txt }); a.textContent = txt || '(réponse vide)';
+      st.msgs.push({ role: 'assistant', content: txt }); fillMsg(a, txt || '(réponse vide)', true);
     } catch (e) { a.textContent = 'Erreur : ' + e.message; st.msgs.pop(); }
     finally { busy = false; snd.innerHTML = SEND; }
   };
@@ -786,7 +829,7 @@ function sampleAudio(sr, sec = 5) {
 const LOREM = 'Le télétravail s’est largement développé en France depuis 2020. Beaucoup de salariés apprécient de gagner du temps de transport et de mieux concilier vie professionnelle et vie personnelle. Les entreprises, de leur côté, cherchent à préserver la cohésion des équipes et organisent des journées de présence obligatoires.';
 async function benchInput(m) {
   switch (m.task) {
-    case 'text-generation': return { messages: [{ role: 'user', content: 'Explique en quelques phrases pourquoi le ciel est bleu.' }], max: 64, temp: 0 };
+    case 'text-generation': return { messages: [{ role: 'user', content: catOf(m)?.id === 'coding' ? 'Écris une fonction Python qui vérifie si un mot est un palindrome.' : 'Explique en quelques phrases pourquoi le ciel est bleu.' }], max: 64, temp: 0 };
     case 'translation': return { text: 'Le chat dort sur le canapé pendant que la pluie tombe.' };
     case 'summarization': case 'text2text-generation': case 'text-classification': case 'token-classification': return { text: LOREM };
     case 'zero-shot-classification': return { text: LOREM, labels: ['travail', 'sport', 'cuisine', 'politique'] };
