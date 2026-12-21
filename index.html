@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hub IA</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hub IA">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--cell:#fff;--ink:#000;--sub:#8a8a8e;--sep:rgba(60,60,67,.2);--blue:#007aff;--red:#ff3b30;--green:#34c759;--orange:#ff9500;--fill:rgba(118,118,128,.12);--bar:rgba(249,249,249,.86)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--cell:#1c1c1e;--ink:#fff;--sub:#98989f;--sep:rgba(84,84,88,.65);--blue:#0a84ff;--red:#ff453a;--green:#30d158;--orange:#ff9f0a;--fill:rgba(118,118,128,.24);--bar:rgba(22,22,24,.86)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.nav{position:sticky;top:0;z-index:5;height:44px;display:flex;align-items:center;padding:0 8px;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.nav .back{color:var(--blue);display:flex;align-items:center;gap:2px;min-height:44px;padding-right:12px}
+.nav .back svg{width:13px;height:21px}
+.nav .t{position:absolute;left:90px;right:90px;text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.2px;margin:6px 20px 14px}
+.hdr{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.2px;margin:0 36px 7px}
+.foot{font-size:13px;color:var(--sub);margin:-20px 36px 28px;line-height:1.4}
+.group{background:var(--cell);border-radius:12px;margin:0 16px 30px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:46px;position:relative;width:100%;text-align:left}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:16px;border-top:.5px solid var(--sep)}
+.group.ic .row+.row::before{left:58px}
+button.row:active{background:var(--fill)}
+.ico{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
+.ico svg{width:19px;height:19px}
+.grow{flex:1;overflow:hidden}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.val{color:var(--sub);font-size:15px;white-space:nowrap}
+.chev{width:8px;height:13px;flex:none;color:#c4c4c7}
+.badge{font-size:12px;font-weight:600;color:var(--green);white-space:nowrap}
+.badge.w{color:var(--orange)}.badge.r{color:var(--red)}
+.search{margin:0 16px 22px;display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:0 10px;height:38px}
+.search svg{width:16px;height:16px;color:var(--sub);flex:none}
+.search input{border:0;background:none;outline:0;flex:1;font-size:17px;height:38px}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:0 16px 18px}
+.seg button{flex:1;padding:6px 4px;border-radius:7px;font-size:13px;font-weight:500;min-height:32px}
+.seg button.on{background:var(--cell);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.btn{display:block;width:100%;background:var(--blue);color:#fff;border-radius:12px;padding:14px;font-weight:600;text-align:center;min-height:50px}
+.btn:disabled{opacity:.45}
+.btn.gray{background:var(--fill);color:var(--blue)}
+.btn.red{background:var(--fill);color:var(--red)}
+.pad{padding:0 16px 20px}
+.card{background:var(--cell);border-radius:12px;margin:0 16px 24px;padding:14px 16px}
+textarea,input[type=text],input[type=number],select{width:100%;border:0;background:var(--fill);border-radius:10px;padding:11px 12px;font-size:16px;outline:0}
+textarea{min-height:110px;resize:vertical;line-height:1.4}
+label.f{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
+label.f:first-child{margin-top:0}
+.prog{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin:10px 0 6px}
+.prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.small{font-size:13px;color:var(--sub)}
+.out{white-space:pre-wrap;line-height:1.45}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}
+.bar .l{width:38%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .b{flex:1;height:8px;background:var(--fill);border-radius:4px;overflow:hidden}
+.bar .b i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.bar .p{width:52px;text-align:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+canvas,img.prev{max-width:100%;border-radius:10px;display:block;margin:8px auto}
+.chk{background-image:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0);background-size:16px 16px}
+.pick{display:flex;gap:10px}
+.pick label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--fill);color:var(--blue);border-radius:10px;min-height:44px;font-weight:500;font-size:15px;cursor:pointer}
+.pick input{display:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 4px) env(safe-area-inset-left)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--sub);min-height:46px}
+.tabs button.on{color:var(--blue)}
+.tabs svg{width:26px;height:26px}
+.chat{padding:0 12px 150px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:8px 13px;border-radius:18px;white-space:pre-wrap;line-height:1.4;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--blue);color:#fff}
+.msg.a{align-self:flex-start;background:var(--cell)}
+.compose{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:7;display:flex;gap:8px;align-items:flex-end;padding:8px 12px;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep)}
+.compose textarea{min-height:38px;max-height:120px;border-radius:19px;padding:8px 14px;resize:none;background:var(--cell);border:.5px solid var(--sep)}
+.send{width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none}
+.send:disabled{opacity:.4}
+.send svg{width:18px;height:18px}
+.sheetbg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+.sheetbg.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:7px auto 0}
+.sheet .top{display:flex;justify-content:flex-end;padding:4px 10px 0}
+.sheet .top button{color:var(--blue);font-weight:600;min-height:40px;padding:0 8px}
+.sheet h2{font-size:22px;margin:0 20px 4px;overflow-wrap:anywhere}
+.sheet .by{margin:0 20px 18px;color:var(--sub);font-size:15px}
+.radio{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--sep);flex:none;display:grid;place-items:center}
+.radio.on{border-color:var(--blue);background:var(--blue)}
+.radio.on::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.toggle{position:relative;width:51px;height:31px;flex:none}
+.toggle input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.toggle span{position:absolute;inset:0;border-radius:16px;background:var(--fill);transition:background .2s}
+.toggle span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .2s}
+.toggle input:checked+span{background:var(--green)}
+.toggle input:checked+span::after{transform:translateX(20px)}
+.empty{text-align:center;color:var(--sub);padding:40px 30px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.spin{width:20px;height:20px;border:2.5px solid var(--fill);border-top-color:var(--sub);border-radius:50%;animation:sp 0.8s linear infinite;margin:30px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.warn{background:color-mix(in srgb,var(--orange) 14%,var(--cell));border-radius:12px;margin:0 16px 20px;padding:12px 14px;font-size:15px}
+.danger{background:color-mix(in srgb,var(--red) 14%,var(--cell));border-radius:12px;margin:0 16px 20px;padding:12px 14px;font-size:15px}
+.ok{background:color-mix(in srgb,var(--green) 13%,var(--cell));border-radius:12px;margin:0 16px 20px;padding:12px 14px;font-size:15px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);z-index:30;background:var(--cell);box-shadow:0 6px 24px rgba(0,0,0,.18);border-radius:14px;padding:10px 16px;font-size:15px;font-weight:500;transition:transform .3s;max-width:90vw}
+.toast.on{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main id="view"><div class="spin"></div></main>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="explore" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></svg>Explorer</button>
+  <button data-tab="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Mes IA</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Réglages</button>
+</nav>
+
+<div class="sheetbg" id="sheetbg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+{
+/* ---------- Catégories (tâches prises en charge par Transformers.js) ---------- */
+const IC = {
+  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h10M5 17h12"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  lang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17"/></svg>',
+  tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/></svg>',
+  q: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg>',
+  vec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19 12 5l7 14M8 13h8"/></svg>',
+  img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9.5" r="1.4" fill="currentColor"/></svg>',
+  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>',
+  cut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3.5c4 0 7 3.5 7 8.5s-3 8.5-7 8.5" stroke-dasharray="2.5 2.5"/><path d="M12 3.5c-4 0-7 3.5-7 8.5s3 8.5 7 8.5z" fill="currentColor" fill-opacity=".35"/></svg>',
+  depth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 21 8l-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg>',
+  speak: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>'
+};
+const CATS = [
+  { id:'text-generation', g:'Texte', n:'Chat et génération de texte', d:'Discuter avec un petit modèle de langage', c:'#007aff', i:'chat' },
+  { id:'translation', g:'Texte', n:'Traduction', d:'Traduire un texte d’une langue à l’autre', c:'#5856d6', i:'lang' },
+  { id:'summarization', g:'Texte', n:'Résumé', d:'Condenser un long texte', c:'#af52de', i:'text' },
+  { id:'text2text-generation', g:'Texte', n:'Texte vers texte', d:'Reformulation, correction, consignes simples', c:'#8e8e93', i:'text' },
+  { id:'text-classification', g:'Texte', n:'Classification de texte', d:'Sentiment, émotion, langue, spam…', c:'#ff9500', i:'tag' },
+  { id:'zero-shot-classification', g:'Texte', n:'Classification libre', d:'Classer un texte selon vos propres étiquettes', c:'#ff9f0a', i:'tag' },
+  { id:'token-classification', g:'Texte', n:'Entités nommées', d:'Repérer personnes, lieux, organisations', c:'#ff2d55', i:'tag' },
+  { id:'question-answering', g:'Texte', n:'Question-réponse', d:'Trouver la réponse dans un texte fourni', c:'#34c759', i:'q' },
+  { id:'fill-mask', g:'Texte', n:'Mot manquant', d:'Deviner le mot qui manque dans une phrase', c:'#30b0c7', i:'text' },
+  { id:'feature-extraction', g:'Texte', n:'Similarité de textes', d:'Mesurer si deux textes disent la même chose', c:'#64748b', i:'vec' },
+  { id:'image-classification', g:'Image', n:'Reconnaissance d’image', d:'Dire ce que montre une photo', c:'#34c759', i:'img' },
+  { id:'zero-shot-image-classification', g:'Image', n:'Classification d’image libre', d:'Classer une photo selon vos étiquettes', c:'#30d158', i:'img' },
+  { id:'object-detection', g:'Image', n:'Détection d’objets', d:'Encadrer les objets présents sur la photo', c:'#ff3b30', i:'box' },
+  { id:'zero-shot-object-detection', g:'Image', n:'Détection d’objets libre', d:'Chercher les objets que vous nommez', c:'#ff453a', i:'box' },
+  { id:'image-segmentation', g:'Image', n:'Segmentation et détourage', d:'Découper les zones ou retirer le fond', c:'#af52de', i:'cut' },
+  { id:'background-removal', g:'Image', n:'Suppression d’arrière-plan', d:'Détourer le sujet principal', c:'#bf5af2', i:'cut' },
+  { id:'depth-estimation', g:'Image', n:'Estimation de profondeur', d:'Carte de distance à partir d’une photo', c:'#5ac8fa', i:'depth' },
+  { id:'image-to-text', g:'Image', n:'Description d’image', d:'Générer une légende pour une photo', c:'#007aff', i:'eye' },
+  { id:'automatic-speech-recognition', g:'Audio', n:'Transcription de la parole', d:'Convertir un enregistrement en texte', c:'#ff2d55', i:'mic' },
+  { id:'audio-classification', g:'Audio', n:'Classification de sons', d:'Reconnaître un son, une émotion, une langue', c:'#ff9500', i:'wave' },
+  { id:'text-to-speech', g:'Audio', n:'Synthèse vocale', d:'Lire un texte à voix haute', c:'#5856d6', i:'speak' }
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+CAT['text-to-audio'] = CAT['text-to-speech'];
+const GROUPS = ['Texte', 'Image', 'Audio'];
+
+/* ---------- Utilitaires ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const fmtN = n => n >= 1e6 ? (n/1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n/1e3) + ' k' : String(n ?? 0);
+const fmtB = b => !b ? '—' : b >= 1e9 ? (b/1e9).toFixed(2).replace('.', ',') + ' Go' : b >= 1e6 ? Math.round(b/1e6) + ' Mo' : Math.round(b/1e3) + ' ko';
+const pct = x => (x * 100).toFixed(1).replace('.', ',') + ' %';
+const CHEV = '<svg class="chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5-5 5"/></svg>';
+const icon = c => `<span class="ico" style="background:${c.c}">${IC[c.i]}</span>`;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('hubia.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('hubia.' + k, JSON.stringify(v)); } catch {} }
+};
+let toastT;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+
+const settings = Object.assign({ device: 'auto', safe: true, strict: true }, store.get('settings', {}));
+const saveSettings = () => store.set('settings', settings);
+let installed = store.get('installed', []);
+const saveInstalled = () => store.set('installed', installed);
+const isInstalled = id => installed.find(m => m.id === id);
+
+/* ---------- Filtre de sécurité ---------- */
+// Mots-clés associés aux modèles débridés, détournés ou à contenu adulte
+const RISKY = /(uncensor|abliterat|unfilter|unalign|jailbreak|nsfw|nude|porn|hentai|erotic|lewd|deepfake|faceswap|face-swap|undress|malware|exploit|toxic-gen)/i;
+function riskOf(m) {
+  const tags = m.tags || [];
+  if (tags.includes('not-for-all-audiences')) return 'Contenu réservé aux adultes (marqué par Hugging Face)';
+  if (m.disabled) return 'Modèle désactivé par Hugging Face';
+  if (settings.strict && (RISKY.test(m.id) || tags.some(t => RISKY.test(t)))) return 'Modèle débridé ou à usage sensible';
+  return null;
+}
+function filterList(list) {
+  if (!settings.safe) return { list, hidden: 0 };
+  const ok = list.filter(m => !riskOf(m));
+  return { list: ok, hidden: list.length - ok.length };
+}
+function scanIssues(info) {
+  const s = info?.securityRepoStatus;
+  const files = (s?.filesWithIssues || []).filter(f => /unsafe|suspicious|caution/i.test(f.level || 'unsafe'));
+  return { done: !!s?.scansDone, files };
+}
+
+/* ---------- API Hugging Face ---------- */
+const API = 'https://huggingface.co/api/models';
+async function hfList({ task, search, sort = 'downloads', limit = 50 }) {
+  const p = new URLSearchParams({ filter: 'transformers.js', sort, direction: '-1', limit: String(limit) });
+  if (task) p.set('pipeline_tag', task);
+  if (search) p.set('search', search);
+  const r = await fetch(API + '?' + p);
+  if (!r.ok) throw new Error('Hugging Face ne répond pas (' + r.status + ')');
+  return r.json();
+}
+async function hfInfo(id) {
+  const r = await fetch(`${API}/${id}?securityStatus=true`);
+  if (!r.ok) throw new Error('Modèle introuvable (' + r.status + ')');
+  return r.json();
+}
+async function hfOnnx(id) {
+  try { const r = await fetch(`${API}/${id}/tree/main/onnx`); return r.ok ? r.json() : []; } catch { return []; }
+}
+function variants(files) {
+  const g = {}; const names = files.map(f => f.path.split('/').pop());
+  const merged = names.some(n => n.startsWith('decoder_model_merged'));
+  for (const f of files) {
+    const n = f.path.split('/').pop();
+    const m = n.match(/^(.+?)(?:_(fp16|q4f16|q4|quantized|int8|uint8|bnb4))?\.onnx(?:_data(?:_\d+)?)?$/);
+    if (!m) continue;
+    if (merged && /^(decoder_model|decoder_with_past_model)$/.test(m[1])) continue;
+    const dt = m[2] === 'quantized' ? 'q8' : (m[2] || 'fp32');
+    g[dt] = (g[dt] || 0) + (f.lfs?.size || f.size || 0);
+  }
+  return g;
+}
+const DT = { q4:'4 bits', q4f16:'4 bits (fp16)', bnb4:'4 bits (bnb)', q8:'8 bits', int8:'8 bits (int8)', uint8:'8 bits (uint8)', fp16:'16 bits', fp32:'32 bits (complet)' };
+const gpuAvail = !!navigator.gpu;
+function defaultDtype(v) {
+  const order = (settings.device === 'wasm' || (!gpuAvail && settings.device === 'auto'))
+    ? ['q8','q4','int8','uint8','bnb4','fp32','q4f16','fp16'] : ['q4f16','q4','fp16','q8','bnb4','int8','uint8','fp32'];
+  return order.find(d => v[d]) || null;
+}
+
+/* ---------- Worker IA ---------- */
+const worker = new Worker('worker.js', { type: 'module' });
+let reqId = 0; const pend = new Map(); let loadedKey = null;
+worker.onmessage = e => {
+  const m = e.data; const p = pend.get(m.id);
+  if (!p) return;
+  if (m.type === 'progress') p.onProgress?.(m);
+  else if (m.type === 'token') p.onToken?.(m.text);
+  else if (m.type === 'note') toast(m.text);
+  else if (m.type === 'ready' || m.type === 'result') { pend.delete(m.id); p.resolve(m); }
+  else if (m.type === 'error') { pend.delete(m.id); p.reject(new Error(m.error)); }
+};
+worker.onerror = e => { for (const [, p] of pend) p.reject(new Error(e.message || 'Le moteur IA a planté (mémoire insuffisante ?)')); pend.clear(); loadedKey = null; };
+function call(msg, handlers = {}, transfer) {
+  const id = ++reqId;
+  return new Promise((resolve, reject) => { pend.set(id, { resolve, reject, ...handlers }); worker.postMessage({ ...msg, id }, transfer || []); });
+}
+let curMeta = {};
+async function loadModel(m, onProgress) {
+  const key = m.id + '|' + m.task + '|' + (m.dtype || '') + '|' + settings.device;
+  const r = await call({ type: 'load', model: m.id, task: m.task, dtype: m.dtype, device: settings.device }, { onProgress });
+  loadedKey = key; curMeta = r.meta; m.device = r.device; return r;
+}
+const isLoaded = m => loadedKey === m.id + '|' + m.task + '|' + (m.dtype || '') + '|' + settings.device;
+
+async function deleteModel(id) {
+  await call({ type: 'unload', model: id }).catch(() => {});
+  if (loadedKey?.startsWith(id + '|')) loadedKey = null;
+  try {
+    const c = await caches.open('transformers-cache');
+    for (const k of await c.keys()) if (k.url.includes('/' + id + '/')) await c.delete(k);
+  } catch {}
+  installed = installed.filter(m => m.id !== id); saveInstalled();
+}
+
+/* ---------- Navigation ---------- */
+const S = { tab: 'explore', stack: { explore: [], mine: [], settings: [] } };
+const ROOT = { explore: viewExplore, mine: viewMine, settings: viewSettings };
+function go(v) { S.stack[S.tab].push(v); render(); scrollTo(0, 0); }
+function back() { S.stack[S.tab].pop(); render(); }
+let cleanup = null;
+function render() {
+  cleanup?.(); cleanup = null;
+  const st = S.stack[S.tab]; const v = st.at(-1) || ROOT[S.tab];
+  const el = $('#view'); el.innerHTML = '';
+  const title = v(el) || '';
+  $('#nav').innerHTML = st.length ? `<div class="nav"><button class="back" id="back"><svg viewBox="0 0 13 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2 2.5 10.5 11 19"/></svg>Retour</button><div class="t">${esc(title)}</div></div>` : '';
+  $('#back')?.addEventListener('click', back);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  if (S.tab === b.dataset.tab) S.stack[S.tab] = []; else S.tab = b.dataset.tab;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  render(); scrollTo(0, 0);
+}));
+
+/* ---------- Vue : Explorer ---------- */
+let searchQ = '';
+function viewExplore(el) {
+  el.innerHTML = `<h1>Explorer</h1>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Rechercher sur Hugging Face" value="${esc(searchQ)}" autocomplete="off" enterkeyhint="search"></div>
+  <div id="res"></div>`;
+  const res = el.querySelector('#res'); const q = el.querySelector('#q');
+  const cats = () => {
+    res.innerHTML = (settings.safe ? `<div class="ok">Filtre de sécurité actif : modèles signalés, débridés ou réservés aux adultes masqués.</div>` : `<div class="warn">Filtre de sécurité désactivé (Réglages).</div>`) +
+      GROUPS.map(g => `<div class="hdr">${g}</div><div class="group ic">${CATS.filter(c => c.g === g).map(c => {
+        const n = installed.filter(m => CAT[m.task] === c).length;
+        return `<button class="row" data-cat="${c.id}">${icon(c)}<div class="grow"><div class="name">${esc(c.n)}</div><div class="sub">${esc(c.d)}</div></div>${n ? `<span class="val">${n}</span>` : ''}${CHEV}</button>`;
+      }).join('')}</div>`).join('') +
+      `<p class="foot">Seuls les modèles au format ONNX compatibles avec Transformers.js sont listés : ce sont ceux qui peuvent tourner dans Safari, directement sur l’iPhone.</p>`;
+    res.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => go(e => viewCategory(e, CAT[b.dataset.cat]))));
+  };
+  let t;
+  const doSearch = async () => {
+    searchQ = q.value.trim();
+    if (!searchQ) return cats();
+    res.innerHTML = '<div class="spin"></div>';
+    try {
+      const { list, hidden } = filterList(await hfList({ search: searchQ, limit: 50 }));
+      if (q.value.trim() !== searchQ) return;
+      res.innerHTML = modelRows(list, true, hidden) || `<div class="empty"><b>Aucun résultat</b>Essayez un autre mot-clé.</div>`;
+      bindRows(res);
+    } catch (e) { res.innerHTML = `<div class="danger">${esc(e.message)}</div>`; }
+  };
+  q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(doSearch, 450); });
+  searchQ ? doSearch() : cats();
+  return 'Explorer';
+}
+function modelRows(list, showCat, hidden) {
+  if (!list.length && !hidden) return '';
+  const rows = list.map(m => {
+    const c = CAT[m.pipeline_tag]; const ins = isInstalled(m.id);
+    const [a, ...n] = m.id.split('/');
+    return `<button class="row" data-id="${esc(m.id)}" data-task="${esc(m.pipeline_tag || '')}">${c ? icon(c) : `<span class="ico" style="background:#8e8e93">${IC.text}</span>`}<div class="grow"><div class="name">${esc(n.join('/') || a)}</div><div class="sub">${esc(a)}${showCat ? ' · ' + esc(c ? c.n : (m.pipeline_tag || 'catégorie inconnue')) : ''} · ↓ ${fmtN(m.downloads)} · ♥ ${fmtN(m.likes)}</div></div>${ins ? '<span class="badge">Installé</span>' : m.gated ? '<span class="badge w">Restreint</span>' : ''}${CHEV}</button>`;
+  }).join('');
+  return (rows ? `<div class="group ic">${rows}</div>` : '') + (hidden ? `<p class="foot" style="margin-top:${rows ? -20 : 0}px">${hidden} modèle${hidden > 1 ? 's' : ''} masqué${hidden > 1 ? 's' : ''} par le filtre de sécurité.</p>` : '');
+}
+function bindRows(root) {
+  root.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => openModel(b.dataset.id, b.dataset.task)));
+}
+
+/* ---------- Vue : catégorie ---------- */
+const catSort = {};
+function viewCategory(el, c) {
+  const sort = catSort[c.id] || 'downloads';
+  el.innerHTML = `<h1>${esc(c.n)}</h1><p class="small" style="margin:-6px 20px 16px">${esc(c.d)}</p>
+  <div class="seg" role="tablist">${[['downloads','Populaires'],['trendingScore','Tendances'],['likes','Aimés'],['createdAt','Récents']].map(([k, l]) => `<button data-s="${k}" class="${k === sort ? 'on' : ''}">${l}</button>`).join('')}</div><div id="list"><div class="spin"></div></div>`;
+  el.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { catSort[c.id] = b.dataset.s; render(); }));
+  (async () => {
+    const box = el.querySelector('#list');
+    try {
+      const { list, hidden } = filterList(await hfList({ task: c.id === 'text-to-speech' ? 'text-to-speech' : c.id, sort, limit: 60 }));
+      box.innerHTML = modelRows(list, false, hidden) || `<div class="empty"><b>Aucun modèle</b>Aucun modèle compatible dans cette catégorie pour l’instant.</div>`;
+      bindRows(box);
+    } catch (e) { box.innerHTML = `<div class="danger">${esc(e.message)}</div>`; }
+  })();
+  return c.n;
+}
+
+/* ---------- Fiche modèle (feuille) ---------- */
+function openSheet(html) { const s = $('#sheet'); s.innerHTML = `<div class="grab"></div><div class="top"><button id="shClose">Fermer</button></div>` + html; s.classList.add('on'); $('#sheetbg').classList.add('on'); s.scrollTop = 0; $('#shClose').onclick = closeSheet; return s; }
+function closeSheet() { $('#sheet').classList.remove('on'); $('#sheetbg').classList.remove('on'); }
+$('#sheetbg').addEventListener('click', () => { if (!downloading) closeSheet(); });
+let downloading = false;
+
+async function openModel(id, taskHint) {
+  const s = openSheet('<div class="spin"></div>');
+  let info, files;
+  try { [info, files] = await Promise.all([hfInfo(id), hfOnnx(id)]); }
+  catch (e) { s.innerHTML += `<div class="danger">${esc(e.message)}</div>`; return; }
+  const task = info.pipeline_tag || taskHint; const c = CAT[task];
+  const v = variants(files); let dt = isInstalled(id)?.dtype || defaultDtype(v);
+  const risk = riskOf(info); const scan = scanIssues(info);
+  const blocked = settings.safe && (risk || scan.files.length);
+  const ins = isInstalled(id);
+  const lic = info.cardData?.license || (info.tags || []).find(t => t.startsWith('license:'))?.slice(8);
+  const draw = () => {
+    const size = v[dt];
+    s.innerHTML = `<div class="grab"></div><div class="top"><button id="shClose">Fermer</button></div>
+    <h2>${esc(id.split('/').slice(1).join('/') || id)}</h2><div class="by">${esc(id.split('/')[0])}</div>
+    ${scan.files.length ? `<div class="danger"><b>Analyse de sécurité Hugging Face : fichiers signalés</b><br>${scan.files.slice(0, 5).map(f => esc(f.path) + ' — ' + esc(f.level || 'unsafe')).join('<br>')}${settings.safe ? '<br>Téléchargement bloqué par le filtre.' : ''}</div>` : ''}
+    ${risk ? `<div class="danger"><b>${esc(risk)}</b>${settings.safe ? '<br>Téléchargement bloqué par le filtre de sécurité.' : ''}</div>` : ''}
+    ${!scan.files.length && !risk ? `<div class="ok">${scan.done ? 'Analyse de sécurité Hugging Face : aucun problème signalé.' : 'Pas de signalement connu.'} L’app ne charge que des fichiers ONNX et de configuration, jamais de code exécutable.</div>` : ''}
+    ${!c ? `<div class="warn">Cette catégorie (${esc(task || 'inconnue')}) n’a pas encore d’interface dans l’app.</div>` : ''}
+    ${info.gated ? `<div class="warn">Accès restreint : ce modèle exige d’accepter des conditions sur Hugging Face avec un compte. Le téléchargement risque d’échouer.</div>` : ''}
+    <div class="group ic">
+      <div class="row">${c ? icon(c) : ''}<div class="grow">Catégorie</div><span class="val">${esc(c ? c.n : task || '—')}</span></div>
+      <div class="row"><div class="grow">Téléchargements</div><span class="val">${fmtN(info.downloads)}</span></div>
+      <div class="row"><div class="grow">J’aime</div><span class="val">${fmtN(info.likes)}</span></div>
+      ${lic ? `<div class="row"><div class="grow">Licence</div><span class="val">${esc(lic)}</span></div>` : ''}
+      <a class="row" href="https://huggingface.co/${esc(id)}" target="_blank" rel="noopener"><div class="grow" style="color:var(--blue)">Voir sur Hugging Face</div>${CHEV}</a>
+    </div>
+    ${Object.keys(v).length ? `<div class="hdr">Version à télécharger</div><div class="group">${Object.keys(DT).filter(k => v[k]).map(k => `<button class="row" data-dt="${k}"><span class="radio ${k === dt ? 'on' : ''}"></span><div class="grow">${DT[k]}</div><span class="val">≈ ${fmtB(v[k])}</span></button>`).join('')}</div>
+    <p class="foot">Plus c’est léger, plus c’est rapide et moins ça risque de saturer la mémoire de Safari. Le 4 bits est le bon choix la plupart du temps.</p>` : ''}
+    ${size > 1.3e9 ? `<div class="warn">Modèle lourd (${fmtB(size)}) : Safari sur iPhone peut fermer la page faute de mémoire.</div>` : ''}
+    <div class="pad" id="act">
+      ${ins ? `<button class="btn" id="open">Ouvrir</button><div style="height:10px"></div><button class="btn red" id="del">Supprimer du téléphone</button>`
+        : `<button class="btn" id="dl" ${blocked || !c ? 'disabled' : ''}>Télécharger${size ? ' · ' + fmtB(size) : ''}</button>`}
+    </div>`;
+    $('#shClose').onclick = () => { if (!downloading) closeSheet(); };
+    s.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => { if (!ins && !downloading) { dt = b.dataset.dt; draw(); } }));
+    $('#open')?.addEventListener('click', () => { closeSheet(); openRunner(ins); });
+    $('#del')?.addEventListener('click', () => confirmDelete(ins, () => { closeSheet(); render(); }));
+    $('#dl')?.addEventListener('click', () => download({ id, task, dtype: dt, size: v[dt] || 0 }));
+  };
+  const download = async m => {
+    downloading = true;
+    const act = $('#act');
+    act.innerHTML = `<div class="small" id="st">Préparation…</div><div class="prog"><i id="pb"></i></div><div class="small" id="pf">&nbsp;</div>`;
+    try { await navigator.storage?.persist?.(); } catch {}
+    try {
+      await loadModel(m, p => {
+        if (p.total) { $('#pb').style.width = Math.min(100, p.loaded / p.total * 100) + '%'; $('#st').textContent = `Téléchargement : ${fmtB(p.loaded)} sur ${fmtB(Math.max(p.total, m.size))}`; }
+        if (p.file) $('#pf').textContent = p.file;
+      });
+      $('#st').textContent = 'Initialisation du modèle…';
+      const rec = { id: m.id, task: m.task, dtype: m.dtype, size: m.size, device: m.device, at: Date.now() };
+      installed = installed.filter(x => x.id !== m.id).concat(rec); saveInstalled();
+      const cc = CAT[m.task];
+      act.innerHTML = `<div class="ok" style="margin:0 0 14px">Téléchargé et rangé dans la catégorie <b>« ${esc(cc.n)} »</b> (onglet Mes IA, groupe ${esc(cc.g)}).</div><button class="btn" id="open2">Ouvrir</button><div style="height:10px"></div><button class="btn gray" id="bench2">Tester les performances</button>`;
+      $('#open2').onclick = () => { closeSheet(); openRunner(rec); };
+      $('#bench2').onclick = () => openBench(rec);
+      toast('Rangé dans « ' + cc.n + ' »');
+      if (S.tab === 'mine' || S.tab === 'explore') { const y = scrollY; render(); scrollTo(0, y); }
+    } catch (e) {
+      act.innerHTML = `<div class="danger" style="margin:0 0 14px">Échec : ${esc(e.message)}</div><button class="btn gray" id="retry">Réessayer</button>`;
+      $('#retry').onclick = () => draw();
+    } finally { downloading = false; }
+  };
+  draw();
+}
+
+function confirmDelete(m, done) {
+  const s = openSheet(`<h2>Supprimer ce modèle ?</h2><div class="by">${esc(m.id)} · ${fmtB(m.size)}</div><div class="pad"><p class="small" style="margin:0 0 16px">Les fichiers seront effacés du téléphone. Vous pourrez le retélécharger plus tard.</p><button class="btn red" id="yes">Supprimer</button><div style="height:10px"></div><button class="btn gray" id="no">Annuler</button></div>`);
+  s.querySelector('#no').onclick = closeSheet;
+  s.querySelector('#yes').onclick = async () => { await deleteModel(m.id); toast('Modèle supprimé'); done?.(); };
+}
+
+/* ---------- Vue : Mes IA ---------- */
+function viewMine(el) {
+  if (!installed.length) {
+    el.innerHTML = `<h1>Mes IA</h1><div class="empty"><b>Aucune IA téléchargée</b>Choisissez un modèle dans l’onglet Explorer : il sera rangé ici automatiquement dans sa catégorie.</div>`;
+    return 'Mes IA';
+  }
+  const total = installed.reduce((a, m) => a + (m.size || 0), 0);
+  let html = `<h1>Mes IA</h1><p class="small" style="margin:-6px 20px 18px">${installed.length} modèle${installed.length > 1 ? 's' : ''} · ≈ ${fmtB(total)}</p>`;
+  for (const c of CATS) {
+    const ms = installed.filter(m => CAT[m.task] === c);
+    if (!ms.length) continue;
+    html += `<div class="hdr">${esc(c.n)}</div><div class="group ic">${ms.map(m => `<button class="row" data-open="${esc(m.id)}">${icon(c)}<div class="grow"><div class="name">${esc(m.id.split('/').slice(1).join('/') || m.id)}</div><div class="sub">${esc(m.id.split('/')[0])} · ${esc(DT[m.dtype] || 'version par défaut')} · ${fmtB(m.size)}</div></div>${m.bench ? `<span class="val" style="color:${levelOf(m.bench.score)[2]};font-weight:600">${m.bench.score}</span>` : ''}${isLoaded(m) ? '<span class="badge">Chargé</span>' : ''}${CHEV}</button>`).join('')}</div>`;
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openRunner(isInstalled(b.dataset.open))));
+  return 'Mes IA';
+}
+function openRunner(m) {
+  if (S.tab !== 'mine') { S.tab = 'mine'; S.stack.mine = []; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'mine')); }
+  go(el => viewRunner(el, m));
+}
+
+/* ---------- Vue : utilisation d'un modèle ---------- */
+const chats = {};
+function viewRunner(el, m) {
+  const c = CAT[m.task];
+  el.innerHTML = `<h1 style="font-size:28px">${esc(m.id.split('/').slice(1).join('/') || m.id)}</h1>
+  <p class="small" style="margin:-8px 20px 16px">${esc(c.n)} · ${esc(m.id.split('/')[0])}</p>
+  <div id="ld"></div><div id="ui"></div>`;
+  const ld = el.querySelector('#ld'), ui = el.querySelector('#ui');
+  const ready = async () => {
+    if (isLoaded(m)) return true;
+    ld.innerHTML = `<div class="card"><div class="small" id="lst">Chargement du modèle depuis le téléphone…</div><div class="prog"><i id="lpb"></i></div></div>`;
+    try {
+      await loadModel(m, p => { if (p.total && el.isConnected) { el.querySelector('#lpb').style.width = (p.loaded / p.total * 100) + '%'; } });
+      ld.innerHTML = ''; return true;
+    } catch (e) { ld.innerHTML = `<div class="danger">Impossible de charger : ${esc(e.message)}</div>`; return false; }
+  };
+  const footer = `<div class="hdr" style="margin-top:10px">Modèle</div><div class="group">
+    ${benchRow(m)}
+    <div class="row"><div class="grow">Version</div><span class="val">${esc(DT[m.dtype] || 'par défaut')}</span></div>
+    <div class="row"><div class="grow">Taille</div><span class="val">${fmtB(m.size)}</span></div>
+    <a class="row" href="https://huggingface.co/${esc(m.id)}" target="_blank" rel="noopener"><div class="grow" style="color:var(--blue)">Voir sur Hugging Face</div>${CHEV}</a>
+    <button class="row" id="rdel"><div class="grow" style="color:var(--red)">Supprimer du téléphone</div></button></div>`;
+  const bindFooter = () => {
+    el.querySelector('#rdel')?.addEventListener('click', () => confirmDelete(m, () => { closeSheet(); S.stack.mine = []; render(); }));
+    el.querySelector('#bench')?.addEventListener('click', () => openBench(m, () => { const b = el.querySelector('#bench'); if (b) b.outerHTML = benchRow(m); el.querySelector('#bench')?.addEventListener('click', () => openBench(m)); }));
+  };
+
+  if (m.task === 'text-generation') { chatUI(el, ui, m, ready); return 'Chat'; }
+
+  const F = FORMS[m.task] || FORMS[CAT[m.task] === CAT['text-to-speech'] ? 'text-to-speech' : ''];
+  ui.innerHTML = `<div class="card">${F.fields.map(fieldHTML).join('')}<div style="height:14px"></div><button class="btn" id="go">${esc(F.go || 'Lancer')}</button></div><div id="out"></div>` + footer;
+  bindFooter(); bindFields(ui);
+  const out = ui.querySelector('#out'); const goB = ui.querySelector('#go');
+  goB.addEventListener('click', async () => {
+    let inp;
+    try { inp = await F.read(ui, m); } catch (e) { out.innerHTML = `<div class="warn">${esc(e.message)}</div>`; return; }
+    goB.disabled = true; goB.textContent = 'Calcul en cours…';
+    out.innerHTML = '<div class="spin"></div>';
+    try {
+      if (!(await ready())) { out.innerHTML = ''; return; }
+      const t0 = performance.now();
+      const r = await call({ type: 'run', task: m.task, inp }, {}, inp.audio ? [inp.audio.buffer] : []);
+      out.innerHTML = '';
+      await F.show(out, r.out, inp);
+      out.insertAdjacentHTML('beforeend', `<p class="foot" style="margin-top:-16px">Calculé en ${((performance.now() - t0) / 1000).toFixed(1).replace('.', ',')} s sur ${m.device === 'webgpu' ? 'la puce graphique' : 'le processeur'}.</p>`);
+    } catch (e) { out.innerHTML = `<div class="danger">${esc(e.message)}</div>`; }
+    finally { goB.disabled = false; goB.textContent = F.go || 'Lancer'; }
+  });
+  if (!isLoaded(m)) ready();
+  return c.n;
+}
+
+/* champs de formulaire */
+function fieldHTML(f) {
+  const lab = f.l ? `<label class="f" for="${f.k}">${esc(f.l)}</label>` : '';
+  if (f.t === 'area') return lab + `<textarea id="${f.k}" placeholder="${esc(f.ph || '')}">${esc(f.v || '')}</textarea>`;
+  if (f.t === 'text') return lab + `<input type="text" id="${f.k}" placeholder="${esc(f.ph || '')}" value="${esc(f.v || '')}">`;
+  if (f.t === 'image') return lab + `<div class="pick"><label><input type="file" accept="image/*" id="${f.k}">Choisir une photo</label></div><div id="${f.k}_p"></div>`;
+  if (f.t === 'audio') return lab + `<div class="pick"><label><input type="file" accept="audio/*,video/*" id="${f.k}">Fichier audio</label><label id="${f.k}_rec" role="button">Enregistrer</label></div><div id="${f.k}_p" class="small" style="margin-top:8px"></div>`;
+  if (f.t === 'range') return lab + `<input type="range" id="${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.v}" style="width:100%"><div class="small" id="${f.k}_v">${f.v}</div>`;
+  return '';
+}
+const media = {};
+function bindFields(root) {
+  root.querySelectorAll('input[type=file][accept^="image"]').forEach(i => i.addEventListener('change', () => {
+    const f = i.files[0]; if (!f) return;
+    if (media[i.id]) URL.revokeObjectURL(media[i.id]);
+    media[i.id] = URL.createObjectURL(f);
+    root.querySelector('#' + i.id + '_p').innerHTML = `<img class="prev" src="${media[i.id]}" alt="Photo choisie" style="max-height:260px">`;
+  }));
+  root.querySelectorAll('input[type=file][accept^="audio"]').forEach(i => {
+    const p = root.querySelector('#' + i.id + '_p');
+    i.addEventListener('change', () => { const f = i.files[0]; if (f) { media[i.id] = f; p.textContent = 'Fichier : ' + f.name; } });
+    const rb = root.querySelector('#' + i.id + '_rec'); let rec = null;
+    rb.addEventListener('click', async () => {
+      if (rec) { rec.stop(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = []; rec = new MediaRecorder(stream);
+        rec.ondataavailable = e => chunks.push(e.data);
+        rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); media[i.id] = new Blob(chunks, { type: rec.mimeType }); rec = null; rb.textContent = 'Enregistrer'; p.textContent = 'Enregistrement prêt'; };
+        rec.start(); rb.textContent = 'Arrêter'; p.textContent = 'Enregistrement en cours…';
+      } catch { p.textContent = 'Micro refusé : autorisez-le dans Réglages › Safari, ou choisissez un fichier.'; }
+    });
+  });
+  root.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => root.querySelector('#' + r.id + '_v').textContent = r.value));
+}
+const val = (r, k) => r.querySelector('#' + k).value.trim();
+const need = (v, msg) => { if (!v) throw new Error(msg); return v; };
+const labelsOf = s => s.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+const needImg = k => need(media[k], 'Choisissez d’abord une photo.');
+async function readAudio(k, sr) {
+  const f = need(media[k], 'Choisissez un fichier ou enregistrez un son.');
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC({ sampleRate: sr || 16000 });
+  const ab = await ctx.decodeAudioData(await f.arrayBuffer());
+  let d;
+  if (ab.numberOfChannels > 1) { const a = ab.getChannelData(0), b = ab.getChannelData(1); d = new Float32Array(a.length); for (let i = 0; i < a.length; i++) d[i] = (a[i] + b[i]) / 2; }
+  else d = new Float32Array(ab.getChannelData(0));
+  ctx.close(); return d;
+}
+
+/* rendus de résultats */
+const card = (out, html) => out.insertAdjacentHTML('beforeend', `<div class="card">${html}</div>`);
+const bars = (out, labels) => card(out, labels.map(x => `<div class="bar"><span class="l" title="${esc(x.label)}">${esc(x.label)}</span><span class="b"><i style="width:${Math.max(1, x.score * 100)}%"></i></span><span class="p">${pct(x.score)}</span></div>${x.extra ? `<div class="small" style="margin:-4px 0 8px">${esc(x.extra)}</div>` : ''}`).join(''));
+const textOut = (out, t) => { card(out, `<div class="out"></div><div style="height:12px"></div><button class="btn gray" data-copy>Copier</button>`); const c = out.lastElementChild; c.querySelector('.out').textContent = t; c.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(t); toast('Copié'); } catch { toast('Copie impossible'); } }; };
+function rawCanvas(r, colorize) {
+  const cv = document.createElement('canvas'); cv.width = r.width; cv.height = r.height;
+  const ctx = cv.getContext('2d'); const id = ctx.createImageData(r.width, r.height); const d = id.data; const ch = r.channels;
+  for (let i = 0, j = 0; i < r.width * r.height; i++, j += 4) {
+    if (ch === 1) { const v = r.data[i]; if (colorize) { const t = v / 255; d[j] = 255 * Math.min(1, 1.6 * t); d[j+1] = 255 * Math.max(0, Math.min(1, 1.8 * t - .4)); d[j+2] = 255 * Math.max(0, 1 - 2 * t) + 80 * t; } else d[j] = d[j+1] = d[j+2] = v; d[j+3] = 255; }
+    else { d[j] = r.data[i*ch]; d[j+1] = r.data[i*ch+1]; d[j+2] = r.data[i*ch+2]; d[j+3] = ch === 4 ? r.data[i*ch+3] : 255; }
+  }
+  ctx.putImageData(id, 0, 0); return cv;
+}
+const loadImg = url => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = url; });
+function saveBtn(out, cv, name) {
+  const b = document.createElement('button'); b.className = 'btn gray'; b.textContent = 'Enregistrer l’image'; b.style.marginTop = '10px';
+  b.onclick = () => cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = name; a.click(); });
+  out.lastElementChild.appendChild(b);
+}
+const PALETTE = ['#ff3b30','#007aff','#34c759','#ff9500','#af52de','#5ac8fa','#ffcc00','#ff2d55','#5856d6','#30b0c7'];
+async function drawBoxes(out, url, boxes) {
+  const im = await loadImg(url); const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+  const ctx = cv.getContext('2d'); ctx.drawImage(im, 0, 0);
+  const lw = Math.max(2, cv.width / 250), fs = Math.max(14, cv.width / 40);
+  ctx.font = `600 ${fs}px -apple-system,sans-serif`; ctx.lineWidth = lw;
+  boxes.forEach((b, i) => {
+    const col = PALETTE[i % PALETTE.length]; const { xmin, ymin, xmax, ymax } = b.box;
+    ctx.strokeStyle = col; ctx.strokeRect(xmin, ymin, xmax - xmin, ymax - ymin);
+    const t = `${b.label} ${Math.round(b.score * 100)} %`; const w = ctx.measureText(t).width + 10;
+    ctx.fillStyle = col; ctx.fillRect(xmin, Math.max(0, ymin - fs - 6), w, fs + 6);
+    ctx.fillStyle = '#fff'; ctx.fillText(t, xmin + 5, Math.max(fs, ymin - 5));
+  });
+  card(out, ''); out.lastElementChild.appendChild(cv);
+  out.lastElementChild.insertAdjacentHTML('beforeend', `<div class="small">${boxes.length} objet${boxes.length > 1 ? 's' : ''} détecté${boxes.length > 1 ? 's' : ''}</div>`);
+  saveBtn(out, cv, 'detection.png');
+}
+async function drawSegments(out, url, segs) {
+  const im = await loadImg(url); const W = im.naturalWidth, H = im.naturalHeight;
+  const scaled = r => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(rawCanvas(r), 0, 0, W, H); return c.getContext('2d').getImageData(0, 0, W, H).data; };
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'); ctx.drawImage(im, 0, 0);
+  const img = ctx.getImageData(0, 0, W, H); const d = img.data;
+  if (segs.length === 1) {
+    const s = segs[0]; const r = s.cutout || s.mask;
+    if (s.cutout && r.channels === 4) { const a = document.createElement('canvas'); a.width = r.width; a.height = r.height; a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data), r.width, r.height), 0, 0); ctx.clearRect(0, 0, W, H); ctx.drawImage(a, 0, 0, W, H); }
+    else { const m = scaled(r); for (let i = 3; i < d.length; i += 4) d[i] = m[i - 3]; ctx.putImageData(img, 0, 0); }
+    card(out, ''); cv.classList.add('chk'); out.lastElementChild.appendChild(cv);
+    out.lastElementChild.insertAdjacentHTML('beforeend', '<div class="small">Sujet détouré (fond transparent)</div>');
+    saveBtn(out, cv, 'detourage.png'); return;
+  }
+  const leg = [];
+  segs.forEach((s, k) => {
+    const m = scaled(s.mask); const hex = PALETTE[k % PALETTE.length]; const [R, G, B] = [1, 3, 5].map(o => parseInt(hex.slice(o, o + 2), 16));
+    for (let i = 0; i < d.length; i += 4) if (m[i] > 127) { d[i] = d[i] * .45 + R * .55; d[i+1] = d[i+1] * .45 + G * .55; d[i+2] = d[i+2] * .45 + B * .55; }
+    leg.push(`<span style="display:inline-flex;align-items:center;gap:5px;margin:4px 12px 0 0"><i style="width:12px;height:12px;border-radius:3px;background:${hex}"></i>${esc(s.label || 'zone ' + (k + 1))}</span>`);
+  });
+  ctx.putImageData(img, 0, 0);
+  card(out, ''); out.lastElementChild.appendChild(cv); out.lastElementChild.insertAdjacentHTML('beforeend', `<div class="small">${leg.join('')}</div>`);
+  saveBtn(out, cv, 'segmentation.png');
+}
+function wav(samples, sr) {
+  const b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return new Blob([b], { type: 'audio/wav' });
+}
+
+const FORMS = {
+  'translation': { go: 'Traduire', fields: [{ k:'text', t:'area', l:'Texte à traduire', ph:'Saisissez un texte…' }, { k:'src', t:'text', l:'Langue source (facultatif, ex. fra_Latn pour NLLB)' }, { k:'tgt', t:'text', l:'Langue cible (facultatif, ex. eng_Latn)' }],
+    read: r => ({ text: need(val(r,'text'), 'Saisissez un texte.'), src: val(r,'src'), tgt: val(r,'tgt') }), show: (o, x) => textOut(o, x.text) },
+  'summarization': { go: 'Résumer', fields: [{ k:'text', t:'area', l:'Texte à résumer' }], read: r => ({ text: need(val(r,'text'), 'Saisissez un texte.') }), show: (o, x) => textOut(o, x.text) },
+  'text2text-generation': { go: 'Générer', fields: [{ k:'text', t:'area', l:'Consigne ou texte' }], read: r => ({ text: need(val(r,'text'), 'Saisissez un texte.') }), show: (o, x) => textOut(o, x.text) },
+  'text-classification': { go: 'Analyser', fields: [{ k:'text', t:'area', l:'Texte à analyser' }], read: r => ({ text: need(val(r,'text'), 'Saisissez un texte.') }), show: (o, x) => bars(o, x.labels) },
+  'zero-shot-classification': { go: 'Classer', fields: [{ k:'text', t:'area', l:'Texte' }, { k:'labels', t:'text', l:'Étiquettes, séparées par des virgules', v:'sport, politique, cuisine, technologie' }],
+    read: r => ({ text: need(val(r,'text'), 'Saisissez un texte.'), labels: need(labelsOf(val(r,'labels')).length && labelsOf(val(r,'labels')), 'Ajoutez au moins une étiquette.') }), show: (o, x) => bars(o, x.labels) },
+  'token-classification': { go: 'Repérer', fields: [{ k:'text', t:'area', l:'Texte' }], read: r => ({ text: need(val(r,'text'), 'Saisissez un texte.') }),
+    show: (o, x) => card(o, x.entities.length ? x.entities.map(e => `<div class="bar"><span class="l">${esc(e.word.replace(/^##|^▁|^Ġ/, ''))}</span><span class="val" style="flex:1">${esc(e.entity)}</span><span class="p">${pct(e.score)}</span></div>`).join('') : '<div class="small">Aucune entité trouvée.</div>') },
+  'question-answering': { go: 'Répondre', fields: [{ k:'context', t:'area', l:'Texte de référence' }, { k:'question', t:'text', l:'Question' }],
+    read: r => ({ context: need(val(r,'context'), 'Collez un texte de référence.'), question: need(val(r,'question'), 'Posez une question.') }), show: (o, x) => card(o, `<div class="out" style="font-size:19px;font-weight:600">${esc(x.text)}</div>${x.score != null ? `<div class="small">Confiance : ${pct(x.score)}</div>` : ''}`) },
+  'fill-mask': { go: 'Deviner', fields: [{ k:'text', t:'text', l:'Phrase avec ___ à la place du mot', v:'Paris est la ___ de la France.' }], read: r => ({ text: need(val(r,'text'), 'Saisissez une phrase.') }), show: (o, x) => bars(o, x.labels) },
+  'feature-extraction': { go: 'Comparer', fields: [{ k:'a', t:'area', l:'Texte A' }, { k:'b', t:'area', l:'Texte B' }], read: r => ({ a: need(val(r,'a'), 'Saisissez le texte A.'), b: need(val(r,'b'), 'Saisissez le texte B.') }),
+    show: (o, x) => card(o, `<div style="font-size:40px;font-weight:700">${pct(Math.max(0, x.similarity))}</div><div class="small">Similarité de sens (cosinus) · vecteurs de ${x.dims} dimensions</div><div class="prog"><i style="width:${Math.max(0, x.similarity) * 100}%"></i></div>`) },
+  'image-classification': { go: 'Reconnaître', fields: [{ k:'img', t:'image' }], read: () => ({ url: needImg('img') }), show: (o, x) => bars(o, x.labels) },
+  'zero-shot-image-classification': { go: 'Classer', fields: [{ k:'img', t:'image' }, { k:'labels', t:'text', l:'Étiquettes, séparées par des virgules', v:'un chien, un chat, une voiture, un paysage' }],
+    read: r => ({ url: needImg('img'), labels: labelsOf(val(r,'labels')) }), show: (o, x) => bars(o, x.labels) },
+  'object-detection': { go: 'Détecter', fields: [{ k:'img', t:'image' }, { k:'th', t:'range', l:'Seuil de confiance', min:.1, max:.95, step:.05, v:.5 }],
+    read: r => ({ url: needImg('img'), threshold: +r.querySelector('#th').value }), show: (o, x, i) => drawBoxes(o, i.url, x.boxes) },
+  'zero-shot-object-detection': { go: 'Chercher', fields: [{ k:'img', t:'image' }, { k:'labels', t:'text', l:'Objets à chercher', v:'personne, voiture, chien' }, { k:'th', t:'range', l:'Seuil de confiance', min:.05, max:.9, step:.05, v:.1 }],
+    read: r => ({ url: needImg('img'), labels: labelsOf(val(r,'labels')), threshold: +r.querySelector('#th').value }), show: (o, x, i) => drawBoxes(o, i.url, x.boxes) },
+  'image-segmentation': { go: 'Segmenter', fields: [{ k:'img', t:'image' }], read: () => ({ url: needImg('img') }), show: (o, x, i) => drawSegments(o, i.url, x.segments) },
+  'background-removal': { go: 'Détourer', fields: [{ k:'img', t:'image' }], read: () => ({ url: needImg('img') }), show: (o, x, i) => drawSegments(o, i.url, x.segments) },
+  'depth-estimation': { go: 'Estimer', fields: [{ k:'img', t:'image' }], read: () => ({ url: needImg('img') }),
+    show: (o, x) => { const cv = rawCanvas(x.image, true); card(o, ''); o.lastElementChild.appendChild(cv); o.lastElementChild.insertAdjacentHTML('beforeend', '<div class="small">Clair = proche, sombre = éloigné</div>'); saveBtn(o, cv, 'profondeur.png'); } },
+  'image-to-text': { go: 'Décrire', fields: [{ k:'img', t:'image' }], read: () => ({ url: needImg('img') }), show: (o, x) => textOut(o, x.text) },
+  'automatic-speech-recognition': { go: 'Transcrire', fields: [{ k:'aud', t:'audio' }, { k:'lang', t:'text', l:'Langue parlée (Whisper uniquement)', v:'french' }],
+    read: async (r, m) => ({ audio: await readAudio('aud', curMeta.sr), whisper: /whisper/i.test(m.id), lang: val(r,'lang') }), show: (o, x) => textOut(o, x.text || '(aucune parole détectée)') },
+  'audio-classification': { go: 'Analyser', fields: [{ k:'aud', t:'audio' }], read: async () => ({ audio: await readAudio('aud', curMeta.sr) }), show: (o, x) => bars(o, x.labels) },
+  'text-to-speech': { go: 'Lire à voix haute', fields: [{ k:'text', t:'area', l:'Texte à prononcer', v:'Bonjour, je suis une voix générée directement sur ton iPhone.' }], read: r => ({ text: need(val(r,'text'), 'Saisissez un texte.') }),
+    show: (o, x) => { const url = URL.createObjectURL(wav(x.audio, x.sr)); card(o, `<audio controls src="${url}" style="width:100%"></audio><div style="height:10px"></div><a class="btn gray" href="${url}" download="voix.wav">Enregistrer le son</a>`); } }
+};
+FORMS['text-to-audio'] = FORMS['text-to-speech'];
+
+/* chat */
+function chatUI(el, ui, m, ready) {
+  const st = chats[m.id] ||= { msgs: [], sys: 'Tu es un assistant utile qui répond en français.', max: 256, temp: 0.7 };
+  ui.innerHTML = `<details class="card" style="padding:10px 16px"><summary style="color:var(--blue);min-height:28px;cursor:pointer">Options</summary>
+    <label class="f" for="sys">Consigne système</label><textarea id="sys" style="min-height:70px">${esc(st.sys)}</textarea>
+    <label class="f" for="mx">Longueur max de réponse : <span id="mxv">${st.max}</span> jetons</label><input type="range" id="mx" min="32" max="1024" step="32" value="${st.max}" style="width:100%">
+    <label class="f" for="tp">Créativité : <span id="tpv">${st.temp}</span></label><input type="range" id="tp" min="0" max="1.2" step="0.1" value="${st.temp}" style="width:100%">
+    <div style="height:12px"></div><button class="btn gray" id="cbench">Tester les performances${m.bench ? ' · ' + m.bench.score + '/100' : ''}</button><div style="height:8px"></div><button class="btn red" id="clr">Nouvelle conversation</button><div style="height:8px"></div><button class="btn red" id="cdel">Supprimer le modèle</button></details>
+    <div class="chat" id="log"></div>
+    <div class="compose"><textarea id="ask" rows="1" placeholder="Message"></textarea><button class="send" id="snd" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></div>`;
+  const log = ui.querySelector('#log'), ask = ui.querySelector('#ask'), snd = ui.querySelector('#snd');
+  const draw = () => { log.innerHTML = st.msgs.length ? '' : `<div class="empty" style="padding:30px 20px"><b>Nouvelle conversation</b>Tout se passe sur le téléphone, rien n’est envoyé sur Internet.</div>`; st.msgs.forEach(x => { const d = document.createElement('div'); d.className = 'msg ' + (x.role === 'user' ? 'u' : 'a'); d.textContent = x.content; log.appendChild(d); }); };
+  draw();
+  ui.querySelector('#sys').oninput = e => st.sys = e.target.value;
+  ui.querySelector('#mx').oninput = e => { st.max = +e.target.value; ui.querySelector('#mxv').textContent = st.max; };
+  ui.querySelector('#tp').oninput = e => { st.temp = +e.target.value; ui.querySelector('#tpv').textContent = st.temp; };
+  ui.querySelector('#clr').onclick = () => { st.msgs = []; draw(); };
+  ui.querySelector('#cbench').onclick = () => openBench(m, () => { ui.querySelector('#cbench').textContent = 'Tester les performances · ' + m.bench.score + '/100'; });
+  ui.querySelector('#cdel').onclick = () => confirmDelete(m, () => { closeSheet(); delete chats[m.id]; S.stack.mine = []; render(); });
+  ask.addEventListener('input', () => { ask.style.height = 'auto'; ask.style.height = Math.min(120, ask.scrollHeight) + 'px'; });
+  let busy = false;
+  const STOP = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>', SEND = snd.innerHTML;
+  snd.onclick = async () => {
+    if (busy) { worker.postMessage({ type: 'stop' }); return; }
+    const t = ask.value.trim(); if (!t) return;
+    ask.value = ''; ask.style.height = 'auto';
+    st.msgs.push({ role: 'user', content: t }); draw();
+    const a = document.createElement('div'); a.className = 'msg a'; a.textContent = '…'; log.appendChild(a); a.scrollIntoView({ block: 'end' });
+    busy = true; snd.innerHTML = STOP;
+    try {
+      if (!(await ready())) { st.msgs.pop(); draw(); return; }
+      const messages = (st.sys.trim() ? [{ role: 'system', content: st.sys.trim() }] : []).concat(st.msgs);
+      let acc = '';
+      const r = await call({ type: 'run', task: 'text-generation', inp: { messages, max: st.max, temp: st.temp } }, { onToken: tk => { acc += tk; a.textContent = acc; if (a.isConnected && innerHeight + scrollY > document.body.scrollHeight - 220) a.scrollIntoView({ block: 'end' }); } });
+      const txt = (r.out.text || acc).trim();
+      st.msgs.push({ role: 'assistant', content: txt }); a.textContent = txt || '(réponse vide)';
+    } catch (e) { a.textContent = 'Erreur : ' + e.message; st.msgs.pop(); }
+    finally { busy = false; snd.innerHTML = SEND; }
+  };
+  ask.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); snd.click(); } });
+  if (!isLoaded(m)) ready();
+}
+
+/* ---------- Banc d'essai : indice de performance ---------- */
+let lastLoadMs = null;
+function sampleImage() {
+  const cv = document.createElement('canvas'); cv.width = 640; cv.height = 480; const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#87ceeb'); g.addColorStop(.6, '#e0f0ff'); g.addColorStop(.6, '#5a8f3c'); g.addColorStop(1, '#3d6b27');
+  c.fillStyle = g; c.fillRect(0, 0, 640, 480);
+  c.fillStyle = '#ffd60a'; c.beginPath(); c.arc(520, 90, 45, 0, 7); c.fill();
+  c.fillStyle = '#b5524a'; c.fillRect(120, 200, 180, 140); c.fillStyle = '#7a2e28'; c.beginPath(); c.moveTo(100, 200); c.lineTo(210, 120); c.lineTo(320, 200); c.fill();
+  c.fillStyle = '#ff3b30'; c.fillRect(380, 300, 170, 60); c.fillStyle = '#222'; c.beginPath(); c.arc(415, 365, 20, 0, 7); c.arc(515, 365, 20, 0, 7); c.fill();
+  return new Promise(ok => cv.toBlob(b => ok(URL.createObjectURL(b)), 'image/png'));
+}
+function sampleAudio(sr, sec = 5) {
+  const n = sr * sec, a = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = i / sr, env = .5 + .5 * Math.sin(2 * Math.PI * 3 * t); a[i] = .25 * env * (Math.sin(2 * Math.PI * 180 * t) + .5 * Math.sin(2 * Math.PI * 360 * t) + .3 * Math.sin(2 * Math.PI * 720 * t)) + .02 * (Math.random() - .5); }
+  return a;
+}
+const LOREM = 'Le télétravail s’est largement développé en France depuis 2020. Beaucoup de salariés apprécient de gagner du temps de transport et de mieux concilier vie professionnelle et vie personnelle. Les entreprises, de leur côté, cherchent à préserver la cohésion des équipes et organisent des journées de présence obligatoires.';
+async function benchInput(m) {
+  switch (m.task) {
+    case 'text-generation': return { messages: [{ role: 'user', content: 'Explique en quelques phrases pourquoi le ciel est bleu.' }], max: 64, temp: 0 };
+    case 'translation': return { text: 'Le chat dort sur le canapé pendant que la pluie tombe.' };
+    case 'summarization': case 'text2text-generation': case 'text-classification': case 'token-classification': return { text: LOREM };
+    case 'zero-shot-classification': return { text: LOREM, labels: ['travail', 'sport', 'cuisine', 'politique'] };
+    case 'question-answering': return { context: LOREM, question: 'Que cherchent les entreprises ?' };
+    case 'fill-mask': return { text: 'Paris est la ___ de la France.' };
+    case 'feature-extraction': return { a: LOREM, b: 'Le travail à distance progresse depuis la pandémie.' };
+    case 'zero-shot-image-classification': return { url: await sampleImage(), labels: ['une maison', 'une voiture', 'un chien'] };
+    case 'zero-shot-object-detection': return { url: await sampleImage(), labels: ['maison', 'voiture'], threshold: .1 };
+    case 'automatic-speech-recognition': return { audio: sampleAudio(curMeta.sr || 16000), whisper: /whisper/i.test(m.id), lang: 'french' };
+    case 'audio-classification': return { audio: sampleAudio(curMeta.sr || 16000) };
+    case 'text-to-speech': case 'text-to-audio': return { text: 'Bonjour, ceci est un test de performance de la synthèse vocale.' };
+    default: return { url: await sampleImage(), threshold: .5 };
+  }
+}
+// [bonne valeur, mauvaise valeur] en millisecondes par passage
+const REF = { 'text-classification':[120,3000], 'token-classification':[150,3000], 'fill-mask':[120,3000], 'feature-extraction':[150,3000], 'question-answering':[200,4000], 'zero-shot-classification':[400,8000],
+  'translation':[600,15000], 'summarization':[1500,30000], 'text2text-generation':[800,20000], 'image-to-text':[1000,20000], 'image-segmentation':[700,15000], 'background-removal':[700,15000], 'depth-estimation':[500,12000] };
+const logScore = (v, good, bad) => Math.round(Math.max(0, Math.min(100, 100 * (Math.log(bad) - Math.log(v)) / (Math.log(bad) - Math.log(good)))));
+function scoreOf(m, r) {
+  if (r.tps != null) return { score: logScore(1 / r.tps, 1 / 25, 1), key: fmtDec(r.tps) + ' jetons/s', hint: 'vitesse d’écriture' };
+  if (m.task === 'automatic-speech-recognition') { const rtf = 5000 / r.avg; return { score: logScore(1 / rtf, 1 / 10, 2), key: '×' + fmtDec(rtf) + ' temps réel', hint: '5 s d’audio transcrites en ' + fmtS(r.avg) }; }
+  if (r.audioOut != null) return { score: logScore(1 / r.audioOut, 1 / 5, 1 / .3), key: '×' + fmtDec(r.audioOut) + ' temps réel', hint: 'secondes de voix produites par seconde de calcul' };
+  const [g, b] = REF[m.task] || [300, 8000];
+  return { score: logScore(r.avg, g, b), key: fmtS(r.avg) + ' par passage', hint: 'temps moyen' };
+}
+const fmtDec = x => (x >= 10 ? Math.round(x) : x.toFixed(1)).toString().replace('.', ',');
+const fmtS = ms => ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+const LEVELS = [[80,'Excellent','#34c759','Fluide, utilisable sans attendre.'],[60,'Bon','#30b0c7','Confortable au quotidien.'],[40,'Correct','#ff9500','Utilisable, avec un peu de patience.'],[20,'Lent','#ff6b22','Préférez une version plus légère (4 bits) ou la puce graphique.'],[0,'Très lent','#ff3b30','Trop lourd pour cet appareil : choisissez un modèle plus petit.']];
+const levelOf = s => LEVELS.find(l => s >= l[0]);
+function scoreRing(s, col) {
+  const r = 52, c = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 120 120" width="132" height="132" style="display:block;margin:6px auto"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--fill)" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * s / 100} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="34" font-weight="700" fill="currentColor">${s}</text></svg>`;
+}
+function benchRow(m) {
+  const b = m.bench; const lv = b && levelOf(b.score);
+  return `<button class="row" id="bench"><div class="grow"><div style="color:var(--blue)">Tester les performances</div>${b ? `<div class="sub">Dernier test : ${b.score}/100 · ${lv[1]}</div>` : '<div class="sub">Indice de performance sur cet appareil</div>'}</div>${CHEV}</button>`;
+}
+function openBench(m, onDone) {
+  const s = openSheet(`<h2>Test de performance</h2><div class="by">${esc(m.id)}</div><div id="bz"></div>`);
+  const bz = s.querySelector('#bz');
+  const show = b => {
+    const lv = levelOf(b.score);
+    bz.innerHTML = `<div class="card" style="text-align:center">${scoreRing(b.score, lv[2])}<div style="font-size:22px;font-weight:700;color:${lv[2]}">${lv[1]}</div><div class="small" style="margin-top:4px">${lv[3]}</div></div>
+    <div class="group">
+      <div class="row"><div class="grow">Résultat clé</div><span class="val">${esc(b.key)}</span></div>
+      <div class="row"><div class="grow">Temps moyen</div><span class="val">${fmtS(b.avg)}</span></div>
+      <div class="row"><div class="grow">Plus rapide / plus lent</div><span class="val">${fmtS(b.min)} / ${fmtS(b.max)}</span></div>
+      <div class="row"><div class="grow">Premier passage (chauffe)</div><span class="val">${fmtS(b.warm)}</span></div>
+      ${b.load ? `<div class="row"><div class="grow">Chargement en mémoire</div><span class="val">${fmtS(b.load)}</span></div>` : ''}
+      <div class="row"><div class="grow">Calculé sur</div><span class="val">${b.device === 'webgpu' ? 'Puce graphique' : 'Processeur'}</span></div>
+      <div class="row"><div class="grow">Version</div><span class="val">${esc(DT[m.dtype] || 'par défaut')}</span></div>
+    </div>
+    <p class="foot">Indice sur 100 : ${esc(b.hint)}, mesuré sur ${b.runs} passages après une chauffe, avec des données de test standard. Comparable entre modèles d’une même catégorie.</p>
+    <div class="pad"><button class="btn gray" id="again">Relancer le test</button></div>`;
+    bz.querySelector('#again').onclick = runIt;
+  };
+  const runIt = async () => {
+    bz.innerHTML = `<div class="card"><div class="small" id="bst">Préparation…</div><div class="prog"><i id="bpb"></i></div><div class="small">Laissez l’écran allumé pendant le test.</div></div>`;
+    const st = bz.querySelector('#bst'), pb = bz.querySelector('#bpb');
+    try {
+      let load = null;
+      if (!isLoaded(m)) { st.textContent = 'Chargement du modèle…'; const t0 = performance.now(); await loadModel(m, p => { if (p.total) pb.style.width = (p.loaded / p.total * 100) + '%'; }); load = performance.now() - t0; }
+      const inp = await benchInput(m);
+      const runs = m.task === 'text-generation' || /summar|image-to-text|text2text/.test(m.task) ? 2 : 4;
+      st.textContent = 'Mesure en cours…'; pb.style.width = '0';
+      const r = await call({ type: 'bench', task: m.task, inp, runs }, { onProgress: p => { pb.style.width = (p.loaded / p.total * 100) + '%'; st.textContent = `Passage ${p.loaded} sur ${p.total}`; } });
+      if (inp.url) URL.revokeObjectURL(inp.url);
+      const b = { ...r.out, ...scoreOf(m, r.out), load, at: Date.now() };
+      const rec = isInstalled(m.id); if (rec) { rec.bench = { score: b.score, key: b.key, device: b.device, at: b.at }; saveInstalled(); }
+      m.bench = rec?.bench || b;
+      show(b); onDone?.();
+    } catch (e) { bz.innerHTML = `<div class="danger">Le test a échoué : ${esc(e.message)}</div><div class="pad"><button class="btn gray" id="again">Réessayer</button></div>`; bz.querySelector('#again').onclick = runIt; }
+  };
+  runIt();
+}
+
+/* ---------- Vue : Réglages ---------- */
+function viewSettings(el) {
+  el.innerHTML = `<h1>Réglages</h1>
+  <div class="hdr">Sécurité</div>
+  <div class="group">
+    <label class="row"><div class="grow">Filtre de sécurité</div><span class="toggle"><input type="checkbox" id="safe" ${settings.safe ? 'checked' : ''}><span></span></span></label>
+    <label class="row"><div class="grow">Masquer les modèles débridés</div><span class="toggle"><input type="checkbox" id="strict" ${settings.strict ? 'checked' : ''}><span></span></span></label>
+  </div>
+  <p class="foot">Masque et bloque : les fichiers signalés par l’analyse de sécurité de Hugging Face, les modèles marqués « réservé aux adultes » ou désactivés, et (option 2) les modèles débridés, NSFW ou de deepfake repérés par mots-clés. L’app ne télécharge jamais de fichiers pickle ni de code.</p>
+  <div class="hdr">Calcul</div>
+  <div class="group">${[['auto','Automatique'],['webgpu','Puce graphique (WebGPU)'],['wasm','Processeur (WebAssembly)']].map(([k, l]) => `<button class="row" data-dev="${k}"><span class="radio ${settings.device === k ? 'on' : ''}"></span><div class="grow">${l}</div></button>`).join('')}</div>
+  <p class="foot">WebGPU ${gpuAvail ? 'est disponible' : 'n’est pas disponible'} sur cet appareil. La puce graphique est bien plus rapide pour le chat et les images.</p>
+  <div class="hdr">Stockage</div>
+  <div class="group">
+    <div class="row"><div class="grow">Utilisé par l’app</div><span class="val" id="used">…</span></div>
+    <div class="row"><div class="grow">Protégé contre l’effacement</div><span class="val" id="pers">…</span></div>
+    <button class="row" id="wipe"><div class="grow" style="color:var(--red)">Supprimer tous les modèles</div></button>
+  </div>
+  <p class="foot">Ajoutez l’app à l’écran d’accueil (Partager › Sur l’écran d’accueil) : Safari conserve alors les modèles téléchargés au lieu de les effacer après quelques jours d’inutilisation.</p>
+  <div class="hdr">À propos</div>
+  <div class="group"><div class="row"><div class="grow">Moteur</div><span class="val">Transformers.js 4.3.2</span></div><div class="row"><div class="grow">Modèles installés</div><span class="val">${installed.length}</span></div></div>`;
+  el.querySelector('#safe').onchange = e => { settings.safe = e.target.checked; saveSettings(); };
+  el.querySelector('#strict').onchange = e => { settings.strict = e.target.checked; saveSettings(); };
+  el.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => { settings.device = b.dataset.dev; saveSettings(); render(); });
+  (async () => {
+    try { const e = await navigator.storage.estimate(); el.querySelector('#used').textContent = fmtB(e.usage) + ' / ' + fmtB(e.quota); } catch { el.querySelector('#used').textContent = '—'; }
+    try { el.querySelector('#pers').textContent = (await navigator.storage.persisted()) ? 'Oui' : 'Non'; } catch { el.querySelector('#pers').textContent = '—'; }
+  })();
+  el.querySelector('#wipe').onclick = () => {
+    const s = openSheet(`<h2>Tout supprimer ?</h2><div class="by">${installed.length} modèle(s)</div><div class="pad"><button class="btn red" id="yes">Supprimer tous les modèles</button><div style="height:10px"></div><button class="btn gray" id="no">Annuler</button></div>`);
+    s.querySelector('#no').onclick = closeSheet;
+    s.querySelector('#yes').onclick = async () => { await call({ type: 'unload' }).catch(() => {}); loadedKey = null; try { await caches.delete('transformers-cache'); } catch {} installed = []; saveInstalled(); closeSheet(); toast('Tous les modèles ont été supprimés'); render(); };
+  };
+  return 'Réglages';
+}
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
